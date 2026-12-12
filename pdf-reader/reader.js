@@ -1,8 +1,9 @@
-import {makePDF} from './pdf-pages.js';
+let originalFile;
 const el=id=>document.getElementById(id);
 const viewer=el('viewer'),desk=el('desk'),stack=el('stack'),palette=el('palette');
 let pages=[],doc,current=0,busy=false,dirty=false,filename='',zoom=1,active=null,tool='hand',last='pen';
 const paths={
+ position:'M3 4h18v16H3ZM3 15h18',
  close:'M5 5l14 14M19 5 5 19',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
  minus:'M5 12h14',plus:'M5 12h14M12 5v14',
  turn:'M5 9a8 8 0 1 1 1 9M5 3v6h6M10 10h5v6h-5Z',
@@ -33,6 +34,7 @@ function popup(open){
   palette.hidden=!open;
   el('style').setAttribute('aria-expanded',open);
   if(!open)return;
+  palette.style.setProperty('--anchorY',Math.max(180,Math.min(innerHeight-180,el('style').getBoundingClientRect().top+18))+'px');
   const x=el('style').getBoundingClientRect().left+18;
   palette.style.setProperty('--anchor',Math.max(135,Math.min(innerWidth-135,x))+'px');
   const brush=brushes[last];
@@ -98,7 +100,47 @@ function canvasFor(v){
   canvas.width=Math.max(1,Math.round(v.width));canvas.height=Math.max(1,Math.round(v.height));
   return canvas;
 }
+// Redraw just the visible area directly from PDF at high zoom.
+let detailTimer;
+function clearDetail(page){
+  page.detailTask?.cancel();page.detailTask=null;
+  page.detail?.remove();page.detail=null;
+}
+function scheduleDetail(){
+  clearTimeout(detailTimer);
+  detailTimer=setTimeout(()=>nearby.forEach(detail),85);
+}
+async function detail(page){
+  if(!page.ink)return;
+  const rect=page.node.getBoundingClientRect();
+  const bounds=desk.getBoundingClientRect();
+  const ratio=Math.max(1.5,devicePixelRatio);
+  if(page.ink.width>=rect.width*ratio-1)return;
+  const left=Math.max(0,Math.floor(bounds.left-rect.left)-48);
+  const top=Math.max(0,Math.floor(bounds.top-rect.top)-48);
+  const width=Math.min(rect.width-left,Math.ceil(bounds.right-rect.left)-left+48);
+  const height=Math.min(rect.height-top,Math.ceil(bounds.bottom-rect.top)-top+48);
+  if(width<=0||height<=0){clearDetail(page);return}
+  const dpi=Math.min(ratio,Math.sqrt(14000000/(width*height)),8000/Math.max(width,height));
+  const v=view(page);
+  const viewport=view(page,rect.width*dpi/v.width);
+  const layer=canvasFor({width:width*dpi,height:height*dpi});
+  layer.className='detail';
+  Object.assign(layer.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px',pointerEvents:'none'});
+  page.detailTask?.cancel();
+  const task=page.source.render({canvasContext:layer.getContext('2d'),viewport,transform:[1,0,0,1,-left*dpi,-top*dpi]});
+  page.detailTask=task;
+  try{
+    await task.promise;
+    if(task!==page.detailTask||!page.ink)return;
+    page.detail?.remove();
+    page.detail=layer;
+    page.ink.before(layer);
+  }catch{ /* Keep the full-page view if this tile was cancelled. */ }
+  finally{if(page.detailTask===task)page.detailTask=null}
+}
 function release(page){
+  clearDetail(page);
   page.task?.cancel();page.task=null;
   for(const c of page.node.querySelectorAll('canvas')){c.remove();c.width=0}
   page.ink=null;
@@ -107,7 +149,8 @@ function release(page){
 async function draw(page){
   if(page.ink||page.task)return;
   const v=view(page);
-  const target=Math.min(2800,Math.max(960,page.node.clientWidth*Math.min(devicePixelRatio,2)*Math.max(1,v.height/v.width)));
+  const target=Math.min(4000,Math.sqrt(8400000*Math.max(v.height/v.width,v.width/v.height)),
+    Math.max(1200,page.node.clientWidth*Math.max(1.5,devicePixelRatio)*Math.max(1,v.height/v.width)));
   const viewport=view(page,target/Math.max(v.width,v.height));
   const base=canvasFor(viewport);
   const task=page.source.render({canvasContext:base.getContext('2d'),viewport});
@@ -119,7 +162,7 @@ async function draw(page){
     ink.className='ink';ink.setAttribute('aria-label','Drawing layer '+(page.index+1));
     repaint(ink,page,geometry(ink));
     page.node.append(base,ink);
-    bindInk(page,ink);
+    bindInk(page,ink);scheduleDetail();
   }catch(e){
     if(task===page.task)page.node.firstChild.textContent='Unable to render page '+(page.index+1);
   }finally{if(task===page.task)page.task=null}
@@ -154,7 +197,7 @@ function sync(){
   else if(desk.scrollTop+desk.clientHeight>=desk.scrollHeight-2)lo=pages.length-1;
   current=lo;controls();
 }
-desk.onscroll=sync;
+desk.onscroll=()=>{sync();scheduleDetail()};
 function jump(i){
   if(!pages[i]||busy)return;
   endStroke();
@@ -185,6 +228,21 @@ function layout(value,reset=false){
 }
 let resizeTimer;
 window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!busy){endStroke();layout(zoom);popup(false)}},150)});
+function dock(right){
+  viewer.classList.toggle('right',right);
+  const b=el('position');
+  b.title=right?'Move toolbar to bottom':'Move toolbar to right';
+  b.setAttribute('aria-label',b.title);
+  b.querySelector('path').setAttribute('d',right?paths.position:'M3 4h18v16H3ZM15 4v16');
+  popup(false);
+  if(!viewer.hidden)layout(zoom);
+}
+try{dock(localStorage.getItem('ayb-reader-dock')!=='bottom')}catch{dock(true)}
+el('position').onclick=()=>{
+  const right=!viewer.classList.contains('right');
+  dock(right);
+  try{localStorage.setItem('ayb-reader-dock',right?'right':'bottom')}catch{}
+};
 async function openPDF(file){
   if(!file||busy)return;
   busy=true;
@@ -195,6 +253,7 @@ async function openPDF(file){
     const lib=await import('./pdf.min.js');
     lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.js';
     doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise;
+    originalFile=file;
     filename=file.name.replace(/\.pdf$/i,'');
     for(let i=0;i<doc.numPages;i++){
       const source=await doc.getPage(i+1);
@@ -222,7 +281,7 @@ async function openPDF(file){
 function closeReader(){
   observer.disconnect();nearby.clear();active=null;
   pages.forEach(release);pages=[];stack.replaceChildren();
-  doc?.destroy();doc=null;dirty=false;
+  doc?.destroy();doc=null;originalFile=null;dirty=false;
   viewer.hidden=true;el('home').hidden=false;
   el('notice').textContent='';
   document.title='AYB PDF Reader';selectTool('hand',false);
@@ -312,32 +371,57 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();desk.scrollBy(0,(e.key.startsWith('Page')?desk.clientHeight*.9:65)*(e.key.endsWith('Up')?-1:1));
   }
 });
-async function encodePage(p,i){
-  el('notice').textContent='Saving page '+(i+1)+' / '+pages.length;
-  const {width,height}=view(p);
-  const viewport=view(p,Math.min(3,3200/Math.max(width,height)));
-  const canvas=canvasFor(viewport),ctx=canvas.getContext('2d');
-  await p.source.render({canvasContext:ctx,viewport}).promise;
-  if(p.marks.length){
-    const layer=canvasFor(viewport);
-    repaint(layer,p,geometry(layer));ctx.drawImage(layer,0,0);layer.width=0;
+// Keep the original content streams. Convert screen coordinates through the
+// rotated PDF viewport, including any non-zero crop box offset.
+async function annotatedPDF(){
+  const edited=pages.filter(p=>p.marks.length||p.rotation!==p.source.rotate);
+  if(!edited.length)return originalFile;
+  const {PDFDocument,degrees,rgb,LineCapStyle}=await import('./pdf-writer.js');
+  const output=await PDFDocument.load(await originalFile.arrayBuffer(),{updateMetadata:false});
+  for(const p of edited){
+    el('notice').textContent='Saving page '+(p.index+1)+' / '+pages.length;
+    const page=output.getPage(p.index);
+    if(p.rotation!==p.source.rotate)page.setRotation(degrees(p.rotation));
+    if(!p.marks.length)continue;
+    const v=view(p);
+    const [x0,y0,x1,y1]=p.source.view;
+    const w=x1-x0,h=y1-y0;
+    const point=([x,y])=>v.convertToPdfPoint(x*v.width,y*v.height);
+    if(p.marks.some(stroke=>stroke.kind==='eraser')){
+      // Composite partial erasures on transparent ink only, never the source page.
+      const scale=3600/Math.max(w,h);
+      const layer=canvasFor({width:w*scale,height:h*scale});
+      const marks=p.marks.map(stroke=>({...stroke,points:stroke.points.map(pt=>{
+        const [x,y]=point(pt);return [(x-x0)/w,(y1-y)/h];
+      })}));
+      repaint(layer,{marks},geometry(layer));
+      const png=await new Promise(resolve=>layer.toBlob(resolve,'image/png'));
+      layer.width=0;
+      const image=await output.embedPng(await png.arrayBuffer());
+      page.drawImage(image,{x:x0,y:y0,width:w,height:h});
+      continue;
+    }
+    for(const stroke of p.marks){
+      const pts=stroke.points.map(point);
+      if(pts.length===1)pts.push([pts[0][0]+.01,pts[0][1]]);
+      const path=pts.map(([x,y],i)=>(i?'L':'M')+x.toFixed(4)+' '+(-y).toFixed(4)).join(' ');
+      const channels=stroke.color.slice(1).match(/../g).map(c=>parseInt(c,16)/255);
+      page.drawSvgPath(path,{x:0,y:0,borderColor:rgb(...channels),borderOpacity:stroke.kind==='marker'?0.38:1,
+        borderWidth:stroke.weight*Math.max(w,h),borderLineCap:LineCapStyle.Round});
+    }
   }
-  const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.93));
-  const w=canvas.width,h=canvas.height;
-  canvas.width=0;
-  if(!nearby.has(p))p.source.cleanup();
-  return {jpeg,w,h,paper:{width,height,scale:Math.min(width/w,height/h)}};
+  return new Blob([await output.save({updateFieldAppearances:false})],{type:'application/pdf'});
 }
 el('save').onclick=async()=>{
   if(busy)return;
   endStroke();popup(false);busy=true;el('dock').inert=true;
   try{
-    const pdf=await makePDF(pages,null,0,encodePage);
+    const pdf=await annotatedPDF();
     const link=document.createElement('a');
     link.download=filename+' annotated.pdf';
     link.href=URL.createObjectURL(pdf);document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);dirty=false;
-    el('notice').textContent='Saved as a flattened PDF. Check your downloads.';
+    el('notice').textContent='PDF ready. Check your downloads.';
     setTimeout(()=>{if(!busy)el('notice').textContent=''},4000);
   }catch{el('notice').textContent='Export failed. Your marks are still open.'}
   finally{busy=false;el('dock').inert=false}

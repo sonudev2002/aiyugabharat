@@ -61,3 +61,20 @@ footer,#status:not(:empty){margin-top:20px}
 #viewer #style span{display:block}
 
 @media(max-width:790px){#stack{padding:4px;gap:8px}}
+
+/* The sidebar remains outside the scrolling document. */
+#desk{min-width:0;scrollbar-gutter:stable}
+#viewer.right{flex-direction:row}
+#viewer.right #dock{flex-direction:column;width:calc(56px + env(safe-area-inset-right));height:100%;border:0;border-left:1px solid #ffffff24;padding:5px env(safe-area-inset-right) 5px 0;overflow-y:auto;overflow-x:hidden;justify-content:safe center;gap:5px;scrollbar-width:thin}
+#viewer.right .tools{flex:none;flex-direction:column;gap:clamp(1px,.35vh,4px)}
+#viewer.right .tools button{flex:none;width:38px;height:clamp(29px,4.95dvh,38px);margin:0}
+#viewer.right #fit{width:48px;font-size:.83rem}
+#viewer.right .tools i{height:1px;width:29px;margin:2px 0}
+#viewer.right #total{margin:0;line-height:1.1;font-size:.81rem}
+#viewer.right #pageNo{width:40px;padding:1px}
+#viewer.right #palette{left:auto;right:calc(64px + env(safe-area-inset-right));width:min(264px,calc(100vw - 70px - env(safe-area-inset-right)));bottom:auto;top:clamp(4px,var(--anchorY),calc(100% - 4px));transform:translateY(-50%);max-height:calc(100% - 12px)}
+#viewer.right #save{margin:0}
+#viewer:not(.right) #dock{max-width:100%;overflow-x:auto;justify-content:safe center}
+#viewer:not(.right) .tools{flex:none}
+@media(max-height:380px){#viewer.right #palette{top:50%}}
+@media(max-width:360px){#viewer.right #palette{padding:8px}#colors,#sizes{gap:2px}}

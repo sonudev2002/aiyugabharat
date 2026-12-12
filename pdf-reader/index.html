@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css"><script type="module" src="./reader.js"></script></head>
+<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=3"><script type="module" src="./reader.js?v=3"></script></head>
 <body>
 <main id="home">
 <nav><a href="https://aiyugabharat.com/#projects"><b>AB</b>Aiyuga Bharat</a><span>PDF Reader</span></nav>
@@ -21,7 +21,7 @@
 <footer>Your PDF stays on this device. Download a copy to keep your notes.</footer>
 </main>
 <input type="file" id="file" accept="application/pdf,.pdf" hidden>
-<div id="viewer" hidden>
+<div id="viewer" class="right" hidden>
 <div id="desk" tabindex="0" role="region" aria-label="Continuous PDF pages"><div id="stack"></div></div>
 <div id="notice" role="status"></div>
 <div id="palette" hidden>
@@ -31,7 +31,7 @@
 </div>
 <div id="dock" role="group" aria-label="Reader controls">
 <div class="tools" id="navigation">
-<button id="close" title="Close PDF"></button><i></i>
+<button id="position" title="Move toolbar to bottom"></button><button id="close" title="Close PDF"></button><i></i>
 <button id="prev" title="Previous page"></button><input id="pageNo" type="number" min="1" aria-label="Page number"><span id="total"></span><button id="next" title="Next page"></button><i></i>
 <button id="minus" title="Zoom out"></button><button id="fit" title="Fit width"></button><button id="plus" title="Zoom in"></button>
 <button id="turn" title="Rotate 90°"></button></div>
