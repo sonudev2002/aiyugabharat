@@ -426,3 +426,13 @@ el('save').onclick=async()=>{
   }catch{el('notice').textContent='Export failed. Your marks are still open.'}
   finally{busy=false;el('dock').inert=false}
 };
+
+import {setup} from './install.js?v=4';
+setup(async file=>{
+  if(busy){el('notice').textContent='Finish the current operation, then open the PDF again.';return}
+  if(doc){
+    if(dirty&&!confirm('Open another PDF and discard unsaved annotations?'))return;
+    closeReader();
+  }
+  await openPDF(file);
+});

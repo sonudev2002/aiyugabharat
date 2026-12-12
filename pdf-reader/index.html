@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=3"><script type="module" src="./reader.js?v=3"></script></head>
+<meta name="theme-color" content="#141f31"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=4"><script type="module" src="./reader.js?v=4"></script></head>
 <body>
 <main id="home">
 <nav><a href="https://aiyugabharat.com/#projects"><b>AB</b>Aiyuga Bharat</a><span>PDF Reader</span></nav>
@@ -14,11 +17,30 @@
 <path d="m68 90 3-12 30-30q3-3 7 1l3 3q3 3 0 6L81 88Z" fill="#2865cd"/><path d="m68 90 3-12 10 10Z" fill="#f6b779"/></svg>
 <h1>AYB PDF Reader</h1>
 <p>Scroll through your PDF, highlight text and write notes directly on the page.</p>
-<button id="open">Open PDF</button>
+<div class="actions"><button id="open">Open PDF</button>
+<button id="install"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg><span>Install app</span></button></div>
 <small>or drop a PDF here</small>
 <div id="status" role="status"></div>
 </section>
 <footer>Your PDF stays on this device. Download a copy to keep your notes.</footer>
+<div class="setup"><span id="offline" role="status"></span><button id="guide">Installation &amp; default apps</button></div>
+<dialog id="steps" aria-labelledby="helpTitle">
+<form method="dialog"><button aria-label="Close setup">×</button></form>
+<h2 id="helpTitle">Set up AYB PDF Reader</h2>
+<details id="windows"><summary>Windows laptop</summary>
+<p>Open this page in Edge or Chrome. Choose <b>Install app</b> or use the install icon in the address bar. Accept the browser’s installation prompt.</p>
+<p>In <b>Settings → Apps → Default apps</b>, search for <b>.pdf</b> and choose <b>AYB PDF Reader</b> if listed. Allow file access when prompted. Double-click a PDF to test.</p>
+</details>
+<details id="android"><summary>Android</summary>
+<p>In Chrome, tap <b>⋮ → Add to Home screen → Install</b>. Open the installed app once while online.</p>
+<p>In Files, select a PDF and tap <b>Share → AYB PDF Reader</b> if available, or select <b>Open PDF</b> in the app. This web app cannot register as Android’s default PDF viewer.</p>
+</details>
+<details id="ios"><summary>iPhone or iPad</summary>
+<p>Open this page in Safari. Tap <b>Share → Add to Home Screen</b>, enable <b>Open as Web App</b> if shown, then tap <b>Add</b>.</p>
+<p>Tap the app icon and choose <b>Open PDF</b> to browse Files. The Home Screen app cannot become the default PDF handler in Files.</p>
+</details>
+<p class="footnote">Wait for “Ready offline” before disconnecting. Download your annotated copy before closing the reader.</p>
+</dialog>
 </main>
 <input type="file" id="file" accept="application/pdf,.pdf" hidden>
 <div id="viewer" class="right" hidden>
