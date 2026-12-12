@@ -78,3 +78,24 @@ footer,#status:not(:empty){margin-top:20px}
 #viewer:not(.right) .tools{flex:none}
 @media(max-height:380px){#viewer.right #palette{top:50%}}
 @media(max-width:360px){#viewer.right #palette{padding:8px}#colors,#sizes{gap:2px}}
+
+.actions,.setup{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.actions{margin:26px auto 12px}
+#open,#install{margin:0;padding:12px 24px;font-size:1rem;border:1px solid #acd6ff;border-radius:11px;font-weight:650}
+#install{gap:8px;background:#14263d;color:#c5e3ff}
+#install:hover{background:#314968}
+.setup{margin-top:8px;font-size:.88rem;gap:6px 16px}
+#offline{color:#a3dbc8}
+#offline:empty{display:none}
+#guide,#steps form button{background:transparent;color:#c5e3ff}
+#guide{text-decoration:underline;text-underline-offset:4px;padding:7px}
+#steps{width:min(500px,94vw);border:1px solid #445e80;border-radius:18px;background:#19283e;color:white;padding:22px;max-height:87dvh}
+#steps::backdrop{background:#06111fc9}
+#steps h2{font-size:1.3rem;margin:0 34px 16px 0}
+#steps form{float:right}
+#steps form button{font-size:1.55rem;line-height:1.15}
+#steps details{border-top:1px solid #405571;padding:12px 2px}
+#steps summary{cursor:pointer;font-weight:650}
+#steps p{font-size:1rem;margin:10px 0}
+#steps .footnote{font-size:.88rem;color:#b3c8df}
+@media(max-width:480px){#home{padding:86px 14px 22px}#drop{padding:22px 12px}#drop>svg{width:94px;height:94px}#open,#install{padding:11px 14px}.actions{gap:7px}nav{gap:9px}nav span{font-size:.9rem;padding-left:9px}nav a{font-size:1rem}}

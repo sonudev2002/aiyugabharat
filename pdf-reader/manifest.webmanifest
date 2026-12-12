@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "AYB PDF Reader",
+  "short_name": "AYB Reader",
+  "description": "Open, read and annotate PDF documents on your device.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#141f31",
+  "background_color": "#141f31",
+  "categories": ["productivity","education"],
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "file_handlers": [
+    {"action":"./","accept":{"application/pdf":[".pdf"]},"launch_type":"multiple-clients"}
+  ],
+  "launch_handler": {"client_mode":"navigate-new"},
+  "share_target": {
+    "action":"./receive",
+    "method":"POST",
+    "enctype":"multipart/form-data",
+    "params":{"files":[{"name":"document","accept":["application/pdf",".pdf"]}]}
+  }
+}
