@@ -19,7 +19,7 @@ export function appendInk(page,marks,viewport,[x0,y0,x1,y1]){
   const ctx=page.doc.context;
   const w=x1-x0,h=y1-y0,box=numbers(x0,y0,w,h)+' re';
   const groups=[{lines:[],cuts:[]}];
-  let alpha;
+  const opacity=new Map();
   for(const stroke of marks){
     const pts=stroke.points.map(([x,y])=>viewport.convertToPdfPoint(x*viewport.width,y*viewport.height));
     const width=stroke.weight*Math.max(w,h);
@@ -32,10 +32,12 @@ export function appendInk(page,marks,viewport,[x0,y0,x1,y1]){
     }
     if(group.cuts.length){group={lines:[],cuts:[]};groups.push(group)}
     const marker=stroke.kind==='marker';
-    if(marker&&!alpha)alpha=page.node.newExtGState('AYB',ctx.obj({Type:'ExtGState',CA:.38}));
+    const level=stroke.alpha??(marker?.38:1);
+    if(level!==1&&!opacity.has(level))opacity.set(level,page.node.newExtGState('AYB',ctx.obj({Type:'ExtGState',CA:level})));
+    const alpha=opacity.get(level);
     const color=stroke.color.slice(1).match(/../g).map(c=>parseInt(c,16)/255);
     if(pts.length===1)pts.push(pts[0]);
-    group.lines.push('q',marker?alpha+' gs':'',numbers(...color)+' RG',numbers(width)+' w',
+    group.lines.push('q',alpha?alpha+' gs':'',numbers(...color)+' RG',numbers(width)+' w',
       ...pts.map((p,i)=>numbers(...p)+(i?' l':' m')),'S Q');
   }
   // Apply later erasers first, then restore one clip at a time in drawing

@@ -1,3 +1,5 @@
+import writing from './writing.js';
+import {smooth} from './writing.js';
 import navigation from './navigation.js';
 import reading from './reading.js';
 import {openPanel} from './panel.js';
@@ -56,7 +58,7 @@ function popup(open){
     b.setAttribute('aria-label',b.title);
     b.setAttribute('aria-pressed',i===brush.index);
     b.innerHTML='<span style="height:'+(1+2*i)+'px"></span>';
-    b.onclick=()=>{brush.index=i;popup(last!=='eraser')};
+    b.onclick=()=>{delete brush.width;brush.index=i;popup(last!=='eraser')};
     el('sizes').append(b);
   });
   el('colors').hidden=last==='eraser';
@@ -88,7 +90,7 @@ function paint(ctx,stroke,g){
   const {points,kind,color,weight}=stroke;
   ctx.save();
   ctx.globalCompositeOperation=kind==='eraser'?'destination-out':'source-over';
-  ctx.globalAlpha=kind==='marker'?.38:1;
+  ctx.globalAlpha=stroke.alpha??(kind==='marker'?.38:1);
   ctx.lineCap=ctx.lineJoin='round';
   ctx.strokeStyle=color;
   ctx.lineWidth=weight*Math.max(g.dw,g.dh);
@@ -574,6 +576,7 @@ function bindInk(page,ink){
   const g=geometry(ink);
   ink.onpointerdown=e=>{
     if(busy||active||e.button!==0)return;
+    if(api.penOnly&&tool!=='hand'&&e.pointerType==='touch')return;
     popup(false);el('notice').textContent='';
     if(tool==='hand'&&e.pointerType==='touch')return;
     ink.setPointerCapture(e.pointerId);
@@ -581,7 +584,7 @@ function bindInk(page,ink){
     if(tool==='hand')return;
     current=page.index;controls();
     const brush=brushes[tool];
-    active.stroke={kind:tool,color:brush.color,weight:brush.sizes[brush.index]/1000,points:[point(e,ink)]};
+    active.stroke={kind:tool,color:brush.color,alpha:brush.alpha,weight:(brush.width||brush.sizes[brush.index])*(brush.pressure&&e.pointerType==="pen"?.5+e.pressure:1)/1000,points:[point(e,ink)]};
     paint(ink.getContext('2d'),active.stroke,g);
   };
   ink.onpointermove=e=>{
@@ -601,7 +604,7 @@ function endStroke(e){
   const {page,stroke}=active;active=null;
   if(stroke){
     if(e?.type==='pointerup')stroke.points.push(point(e,page.ink));
-    page.marks.push(stroke);page.future=[];changed();
+    stroke.points=smooth(stroke.points,brushes[stroke.kind]?.smooth);page.marks.push(stroke);page.future=[];changed();
     repaint(page.ink,page,geometry(page.ink));controls();
   }else sync();
   if(!nearby.has(page))release(page);
@@ -623,7 +626,7 @@ async function annotatedPDF(){
   const edited=pages.filter(p=>!p.source||p.marks.length||p.rotation!==p.source.rotate);
   if(!edited.length)return originalFile;
   const {PDFDocument,degrees}=await import('./pdf-writer.js');
-  const {appendInk}=await import("./vector-ink.js?v=5");
+  const {appendInk}=await import("./vector-ink.js?v=8");
   const output=await PDFDocument.load(await originalFile.arrayBuffer(),{updateMetadata:false});
   for(const p of edited){
     el('notice').textContent='Saving page '+(p.index+1)+' / '+pages.length;
@@ -657,7 +660,7 @@ setup(async file=>{
 });
 
 const api={
- el,events,viewer,desk,stack,layout,jump,view,changed,controls,makePage,refreshPages,observer,nearby,release,local,
+ brushes,el,events,viewer,desk,stack,layout,jump,view,changed,controls,makePage,refreshPages,observer,nearby,release,local,
  end:()=>{endStroke();popup(false)},notify:message=>indicator(message,true),
  select:id=>selectTool(id,false),refresh:p=>{if(p.ink)repaint(p.ink,p,geometry(p.ink));controls()},
  get page(){return pages[current]},get pages(){return pages},get file(){return originalFile},get doc(){return doc},
@@ -667,3 +670,4 @@ const api={
 openPanel(api);
 reading(api);
 navigation(api);
+writing(api);

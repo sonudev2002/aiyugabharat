@@ -13,3 +13,8 @@ Lazy thumbnails, outline, named colored bookmarks, text search results, text cop
 
 Pending — In-page selectable overlay, page highlights, thumbnails with edits and additional bookmark filters.
 
+## Phase 3 — Writing · PARTIAL · 2026-12-12T10:49:30Z
+Persistent pen and highlighter presets, hex and color picker, thickness, vector opacity, smoothing, stylus-only mode and initial pressure.
+
+Pending — Variable pressure curves, brush types, full-stroke eraser, laser and hardware pen verification.
+
