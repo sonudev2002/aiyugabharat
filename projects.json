@@ -63,6 +63,37 @@
     "caseStudyUrl": ""
   },
   {
+    "name": "AYB Converter",
+    "description": "Combine JPG, PNG and WebP images into one PDF. Drag pages into order, choose margins and download the file on your device.",
+    "objective": "Turn photos, scans and screenshots into a single PDF in the browser.",
+    "technologies": [
+      "JavaScript",
+      "Canvas",
+      "File API"
+    ],
+    "experienceLevel": "Intermediate",
+    "engineeringComplexity": "Medium",
+    "businessObjective": "Help people prepare documents without uploading personal images to a server.",
+    "realWorldImpact": "Students can assemble handwritten notes or assignments into a PDF in the order they choose.",
+    "skillsDemonstrated": [
+      "Image processing",
+      "PDF generation",
+      "Accessible page reordering"
+    ],
+    "category": "Productivity",
+    "status": "Prototype",
+    "tags": [
+      "AYB",
+      "Images",
+      "PDF",
+      "Converter"
+    ],
+    "demoUrl": "https://sonusinghdev-gate2027.gallantmyrrh5.chatgpt.site/converter",
+    "githubUrl": "",
+    "youtubeUrl": "",
+    "caseStudyUrl": ""
+  },
+  {
     "name": "AYB GATE Prep",
     "description": "Practise GATE Computer Science previous-year questions, take timed mock tests, and revisit mistakes with topic-wise revision cards.",
     "objective": "Connect each practice attempt to a worked explanation and a personal revision notebook.",
