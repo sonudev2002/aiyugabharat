@@ -94,6 +94,37 @@
     "caseStudyUrl": ""
   },
   {
+    "name": "AYB PDF Reader",
+    "description": "Scroll continuously through a PDF, highlight text and write notes with a fixed bottom toolbar. Download a marked-up copy.",
+    "objective": "Read and annotate multi-page PDFs in the browser.",
+    "technologies": [
+      "JavaScript",
+      "PDF.js",
+      "Canvas"
+    ],
+    "experienceLevel": "Intermediate",
+    "engineeringComplexity": "Medium",
+    "businessObjective": "Keep documents on the reader’s device.",
+    "realWorldImpact": "Students can review and mark study material without uploading it to a server.",
+    "skillsDemonstrated": [
+      "PDF rendering",
+      "Freehand annotation",
+      "Continuous scrolling"
+    ],
+    "category": "Productivity",
+    "status": "Prototype",
+    "tags": [
+      "AYB",
+      "PDF",
+      "Reader",
+      "Annotations"
+    ],
+    "demoUrl": "https://aiyugabharat.com/pdf-reader/",
+    "githubUrl": "",
+    "youtubeUrl": "",
+    "caseStudyUrl": ""
+  },
+  {
     "name": "AYB GATE Prep",
     "description": "Practise GATE Computer Science previous-year questions, take timed mock tests, and revisit mistakes with topic-wise revision cards.",
     "objective": "Connect each practice attempt to a worked explanation and a personal revision notebook.",
