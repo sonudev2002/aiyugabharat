@@ -8,3 +8,8 @@ Tool panel, reading layouts, zoom range, fit modes, progress, focus, fullscreen,
 
 Pending — Browser layout coverage, pinch gestures and very large zoom tiles need verification.
 
+## Phase 2 — Document navigation · PARTIAL · 2026-12-12T10:48:57Z
+Lazy thumbnails, outline, named colored bookmarks, text search results, text copy and link panel.
+
+Pending — In-page selectable overlay, page highlights, thumbnails with edits and additional bookmark filters.
+

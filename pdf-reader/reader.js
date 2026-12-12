@@ -1,3 +1,4 @@
+import navigation from './navigation.js';
 import reading from './reading.js';
 import {openPanel} from './panel.js';
 import {clampZoom} from './reading.js';
@@ -303,7 +304,7 @@ function makePage(index,source,size){
   const node=document.createElement('section');
   node.className='page';
   if(source)node.append(document.createElement('span'));
-  const page={source,size,node,rotation:source?.rotate??0,marks:[],future:[]};
+  const page={notes:{},source,size,node,rotation:source?.rotate??0,marks:[],future:[]};
   numberPage(page,index);
   return page;
 }
@@ -432,7 +433,7 @@ function persist(){
         const meta={id:s.id,name:originalFile.name,time:Date.now(),...position(),
           version:writing?crypto.randomUUID():s.version};
         const edits=writing?structuredClone(pages.map(p=>({source:p.source?.pageNumber,size:p.size,
-          rotation:p.rotation,marks:p.marks,future:p.future}))):null;
+          notes:p.notes,rotation:p.rotation,marks:p.marks,future:p.future}))):null;
         s.version=await local.save(meta,s.version,s.version?null:originalFile,edits);
         if(session!==s)return;
         if(writing&&!s.changed){dirty=false;indicator('Saved on this device',true)}
@@ -491,7 +492,7 @@ async function openPDF(file,recentId){
       const source=number?await doc.getPage(number):null;
       const page=makePage(i,source,state?.size);
       if(state){
-        page.rotation=state.rotation;page.marks=state.marks;page.future=state.future;
+        page.notes=state.notes||{};page.rotation=state.rotation;page.marks=state.marks;page.future=state.future;
       }
       stack.append(page.node);pages.push(page);
       if(i%20===0)status.textContent='Opening page '+(i+1)+' / '+count;
@@ -665,3 +666,4 @@ const api={
 };
 openPanel(api);
 reading(api);
+navigation(api);
