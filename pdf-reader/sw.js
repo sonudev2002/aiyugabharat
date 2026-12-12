@@ -1,6 +1,6 @@
-const version='ayb-reader-shell-6';
+const version='ayb-reader-shell-7';
 const root=self.registration.scope;
-const appFiles=['./','reader.js?v=6','reader.css?v=6','install.js?v=4','pdf.min.js','pdf.worker.min.js','pdf-writer.js','vector-ink.js?v=5','wasm/openjpeg.wasm','wasm/jbig2.wasm','wasm/qcms_bg.wasm','wasm/openjpeg_nowasm_fallback.js','manifest.webmanifest','icon-192.png','icon-512.png','maskable-512.png'];
+const appFiles=['./','reader.js?v=7','local-pdfs.js?v=7','reader.css?v=7','install.js?v=4','pdf.min.js','pdf.worker.min.js','pdf-writer.js','vector-ink.js?v=5','wasm/openjpeg.wasm','wasm/jbig2.wasm','wasm/qcms_bg.wasm','wasm/openjpeg_nowasm_fallback.js','manifest.webmanifest','icon-192.png','icon-512.png','maskable-512.png'];
 const urls=appFiles.map(name=>new URL(name,root).href);
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})))));

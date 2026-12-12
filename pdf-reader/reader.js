@@ -1,3 +1,4 @@
+import * as local from './local-pdfs.js?v=7';
 let originalFile;
 const el=id=>document.getElementById(id);
 const viewer=el('viewer'),desk=el('desk'),stack=el('stack'),palette=el('palette');
@@ -232,14 +233,14 @@ function sync(){
   else if(desk.scrollTop+desk.clientHeight>=desk.scrollHeight-2)lo=pages.length-1;
   current=lo;controls();
 }
-desk.onscroll=()=>{sync();scheduleDetail()};
+desk.onscroll=()=>{sync();scheduleDetail();recordPosition()};
 function jump(i){
   if(!pages[i]||busy)return;
   endStroke();
   desk.focus({preventScroll:true});
   const n=pages[i].node;
   desk.scrollTop=n.offsetTop-Math.max(4,(desk.clientHeight-n.offsetHeight)/2);
-  current=i;controls();popup(false);
+  current=i;controls();popup(false);recordPosition();
 }
 function layout(value,reset=false){
   if(!pages.length)return;
@@ -259,7 +260,7 @@ function layout(value,reset=false){
   el('minus').disabled=zoom<=.5;
   el('plus').disabled=zoom>=8;
   for(const page of nearby){release(page);draw(page)}
-  sync();
+  sync();recordPosition();
 }
 let resizeTimer;
 window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!busy){endStroke();layout(zoom);popup(false)}},150)});
@@ -306,14 +307,14 @@ el('addPage').onclick=()=>{
 };
 el('cancelPage').onclick=()=>options.close();
 function refreshPages(start,target){
-  options.close();dirty=true;
+  options.close();
   for(let i=start;i<pages.length;i++)numberPage(pages[i],i);
   el('total').textContent='/ '+pages.length;
   el('pageNo').max=pages.length;
   el('notice').textContent='';
   current=target;
   layout(zoom,true);
-  jump(target);
+  jump(target);changed();
 }
 function insertPages(atEnd){
   if(!count.reportValidity()||busy)return;
@@ -337,7 +338,115 @@ el('removeBlank').onclick=()=>{
   release(pageAnchor);pageAnchor.node.remove();pages.splice(index,1);
   refreshPages(index,Math.min(index,pages.length-1));
 };
-async function openPDF(file){
+const remember=el('remember');
+try{remember.checked=localStorage.getItem('ayb-remember')!=='off'}catch{}
+remember.onchange=()=>{
+  try{localStorage.setItem('ayb-remember',remember.checked?'on':'off')}catch{}
+};
+let session=null,positionTimer,indicatorTimer;
+function indicator(message,temporary=false){
+  clearTimeout(indicatorTimer);
+  el('localStatus').textContent=message;
+  if(temporary)indicatorTimer=setTimeout(()=>el('localStatus').textContent='',1800);
+}
+async function refreshRecent(){
+  const section=el('recent'),rows=el('recentRows');
+  try{
+    const entries=await local.list();
+    rows.replaceChildren();
+    for(const item of entries.sort((a,b)=>b.time-a.time)){
+      const row=document.createElement('div'),open=document.createElement('button');
+      const name=document.createElement('strong'),detail=document.createElement('span');
+      name.textContent=item.name;
+      detail.textContent='Page '+(item.index+1)+' of '+item.count+' · '+Math.round(item.zoom*100)+'% · '+new Date(item.time).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+      open.append(name,detail);
+      open.onclick=async()=>{
+        if(busy)return;
+        try{
+          const file=await local.fileFor(item.id);
+          if(!file)throw Error();
+          await openPDF(file,item.id);
+        }catch{el('status').textContent='Saved copy unavailable. Open the original PDF again.';refreshRecent()}
+      };
+      const remove=document.createElement('button');
+      remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+item.name);
+      remove.onclick=()=>forget(item);
+      row.append(open,remove);rows.append(row);
+    }
+    section.hidden=!entries.length;
+    el('home').classList.toggle('hasRecent',!!entries.length);
+  }catch{
+    el('status').textContent='Device storage unavailable. Download your changes before closing.';
+  }
+}
+async function forget(item){
+  if(busy||!confirm('Delete '+(item?'the saved copy of '+item.name:'all saved PDF copies')+' and local edits from this browser? Original files stay unchanged.'))return;
+  try{await local.remove(item?.id);await refreshRecent()}
+  catch{el('status').textContent='Unable to remove saved PDFs.'}
+}
+el('clearAll').onclick=()=>forget();
+refreshRecent();
+
+function position(){
+  const node=pages[current].node;
+  return {index:current,count:pages.length,zoom,top:(desk.scrollTop-node.offsetTop)/node.offsetHeight,
+    left:desk.scrollLeft/Math.max(1,desk.scrollWidth-desk.clientWidth)};
+}
+function recordPosition(){
+  if(!session||session.failed)return;
+  clearTimeout(positionTimer);
+  positionTimer=setTimeout(()=>persist(),250);
+}
+function changed(){
+  dirty=true;
+  if(!session||session.failed)return;
+  session.changed=true;
+  persist();
+}
+function persist(){
+  clearTimeout(positionTimer);
+  const s=session;
+  if(!s||s.failed)return;
+  if(s.pending){s.again=true;return s.pending}
+  s.pending=(async()=>{
+    try{
+      do{
+        s.again=false;
+        const writing=s.changed||!s.version;
+        s.changed=false;
+        if(writing)indicator('Saving on device…');
+        const meta={id:s.id,name:originalFile.name,time:Date.now(),...position(),
+          version:writing?crypto.randomUUID():s.version};
+        const edits=writing?structuredClone(pages.map(p=>({source:p.source?.pageNumber,size:p.size,
+          rotation:p.rotation,marks:p.marks,future:p.future}))):null;
+        s.version=await local.save(meta,s.version,s.version?null:originalFile,edits);
+        if(session!==s)return;
+        if(writing&&!s.changed){dirty=false;indicator('Saved on this device',true)}
+      }while(s.again);
+    }catch(error){
+      s.failed=true;
+      if(session===s)indicator(error?.message==='conflict'?'Saved copy changed in another tab. Download your edits.':'Autosave failed. Download your edits.');
+    }
+  })().finally(()=>{s.pending=null});
+  return s.pending;
+}
+function flush(){
+  if(viewer.hidden)return;
+  endStroke();persist();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+window.addEventListener('pagehide',flush);
+async function leaveReader(){
+  if(busy)return false;
+  endStroke();busy=true;viewer.inert=true;
+  try{
+    await persist();
+    if(dirty&&!confirm('Local edits are not saved. Close without downloading them?'))return false;
+    closeReader();return true;
+  }finally{busy=false;viewer.inert=false}
+}
+
+async function openPDF(file,recentId){
   if(!file||busy)return;
   busy=true;
   el('open').disabled=true;
@@ -346,21 +455,50 @@ async function openPDF(file){
   try{
     const lib=await import('./pdf.min.js');
     lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.js';
-    doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),wasmUrl:new URL("./wasm/",import.meta.url).href,isEvalSupported:false,useSystemFonts:true}).promise;
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    let id,saved,unavailable=false;
+    if(recentId||remember.checked){
+      try{
+        id=recentId||await local.identify(bytes);
+        saved=await local.restore(id);
+        if(recentId&&!saved)throw Error();
+      }catch{
+        if(recentId){status.textContent='Cannot read the saved edits. Please try again.';return}
+        unavailable=true;id=null;
+      }
+    }
+    doc=await lib.getDocument({data:bytes,wasmUrl:new URL("./wasm/",import.meta.url).href,isEvalSupported:false,useSystemFonts:true}).promise;
     originalFile=file;
     filename=file.name.replace(/\.pdf$/i,'');
-    for(let i=0;i<doc.numPages;i++){
-      const source=await doc.getPage(i+1);
-      const page=makePage(i,source);
+    const count=saved?.pages.length??doc.numPages;
+    for(let i=0;i<count;i++){
+      const state=saved?.pages[i];
+      const number=state?state.source:i+1;
+      const source=number?await doc.getPage(number):null;
+      const page=makePage(i,source,state?.size);
+      if(state){
+        page.rotation=state.rotation;page.marks=state.marks;page.future=state.future;
+      }
       stack.append(page.node);pages.push(page);
-      if(i%20===0)status.textContent='Opening page '+(i+1)+' / '+doc.numPages;
+      if(i%20===0)status.textContent='Opening page '+(i+1)+' / '+count;
     }
     current=0;dirty=false;
     el('home').hidden=true;viewer.hidden=false;
-    el('total').textContent='/ '+doc.numPages;
-    el('pageNo').max=doc.numPages;
+    el('total').textContent='/ '+count;
+    el('pageNo').max=count;
     document.title=filename+' · AYB PDF Reader';
-    layout(1,true);
+    layout(saved?.zoom??1,true);
+    if(saved){
+      const node=pages[saved.index].node;
+      desk.scrollTop=node.offsetTop+saved.top*node.offsetHeight;
+      desk.scrollLeft=saved.left*(desk.scrollWidth-desk.clientWidth);
+      sync();
+    }
+    if(id&&remember.checked){
+      session={id,version:saved?.version};
+      persist();
+      if(saved)indicator('Resumed from this device',true);
+    }else indicator(unavailable?'Storage unavailable. Download your edits.':'Autosave off · Download to keep edits');
     for(const page of pages)observer.observe(page.node);
     desk.focus();status.textContent='';
   }catch{
@@ -369,20 +507,21 @@ async function openPDF(file){
   }finally{busy=false;el('open').disabled=false}
 }
 function closeReader(){
+  clearTimeout(positionTimer);session=null;indicator('');
   options.close();pageAnchor=null;
   observer.disconnect();nearby.clear();active=null;
   pages.forEach(release);pages=[];stack.replaceChildren();
   doc?.destroy();doc=null;originalFile=null;dirty=false;
   viewer.hidden=true;el('home').hidden=false;
   el('notice').textContent='';
-  document.title='AYB PDF Reader';selectTool('hand',false);
+  document.title='AYB PDF Reader';selectTool('hand',false);refreshRecent();
 }
 el('open').onclick=()=>el('file').click();
 el('file').onchange=e=>{openPDF(e.target.files[0]);e.target.value=''};
 window.ondragover=e=>{e.preventDefault();el('drop').classList.add('over')};
 window.ondragleave=()=>el('drop').classList.remove('over');
 window.ondrop=e=>{e.preventDefault();window.ondragleave();if(viewer.hidden)openPDF(e.dataTransfer.files[0])};
-el('close').onclick=()=>{if(!busy&&(!dirty||confirm('Close without downloading your edits?')))closeReader()};
+el('close').onclick=leaveReader;
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
 el('prev').onclick=()=>jump(current-1);
 el('next').onclick=()=>jump(current+1);
@@ -399,13 +538,13 @@ el('turn').onclick=()=>{
   const p=pages[current];
   p.rotation=(p.rotation+90)%360;
   for(const s of [...p.marks,...p.future])s.points=s.points.map(([x,y])=>[1-y,x]);
-  dirty=true;layout(zoom);jump(p.index);
+  layout(zoom);jump(p.index);changed();
 };
 function historyMove(back){
   if(active||busy)return;
   const p=pages[current],a=back?p.marks:p.future,b=back?p.future:p.marks;
   if(!a.length)return;
-  b.push(a.pop());dirty=true;
+  b.push(a.pop());changed();
   if(p.ink)repaint(p.ink,p,geometry(p.ink));
   controls();
 }
@@ -446,7 +585,7 @@ function endStroke(e){
   const {page,stroke}=active;active=null;
   if(stroke){
     if(e?.type==='pointerup')stroke.points.push(point(e,page.ink));
-    page.marks.push(stroke);page.future=[];dirty=true;
+    page.marks.push(stroke);page.future=[];changed();
     repaint(page.ink,page,geometry(page.ink));controls();
   }else sync();
   if(!nearby.has(page))release(page);
@@ -497,9 +636,6 @@ el('save').onclick=async()=>{
 import {setup} from './install.js?v=4';
 setup(async file=>{
   if(busy){el('notice').textContent='Finish the current operation, then open the PDF again.';return}
-  if(doc){
-    if(dirty&&!confirm('Open another PDF and discard unsaved edits?'))return;
-    closeReader();
-  }
+  if(doc&&!(await leaveReader()))return;
   await openPDF(file);
 });
