@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#141f31"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
-<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=5"><script type="module" src="./reader.js?v=5"></script></head>
+<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=6"><script type="module" src="./reader.js?v=6"></script></head>
 <body>
 <main id="home">
 <nav><a href="https://aiyugabharat.com/#projects"><b>AB</b>Aiyuga Bharat</a><span>PDF Reader</span></nav>
@@ -51,6 +51,14 @@
 <div id="sizes" aria-label="Stroke size"></div>
 <div id="colors" aria-label="Ink colors"></div>
 </div>
+<dialog id="pageOptions" aria-labelledby="pageHeading">
+<header><strong id="pageHeading">Add blank pages</strong><button id="cancelPage" aria-label="Close page options">×</button></header>
+<p id="pageHint"></p>
+<label>Number of pages <input id="pageCount" type="number" inputmode="numeric" required min="1" max="100" value="1"></label>
+<button id="below" class="choice"></button>
+<button id="atEnd" class="choice">At the end of the PDF</button>
+<button id="removeBlank" class="choice" hidden>Remove this added page</button>
+</dialog>
 <div id="dock" role="group" aria-label="Reader controls">
 <div class="tools" id="navigation">
 <button id="position" title="Move toolbar to bottom"></button><button id="close" title="Close PDF"></button><i></i>
@@ -61,6 +69,7 @@
 <button id="hand" title="Pan"></button><button id="pen" title="Pen"></button><button id="marker" title="Highlighter"></button><button id="eraser" title="Eraser"></button>
 <button id="style" title="Size and color" aria-expanded="false"><span></span></button><i></i>
 <button id="undo" title="Undo"></button><button id="redo" title="Redo"></button>
+<button id="addPage" title="Add page" aria-haspopup="dialog"></button>
 <button id="save" title="Download PDF"></button></div>
 </div>
 </div></body></html>
