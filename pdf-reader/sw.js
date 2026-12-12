@@ -1,6 +1,6 @@
-const version='ayb-reader-shell-4';
+const version='ayb-reader-shell-5';
 const root=self.registration.scope;
-const appFiles=['./','reader.js?v=4','reader.css?v=4','install.js?v=4','pdf.min.js','pdf.worker.min.js','pdf-writer.js','manifest.webmanifest','icon-192.png','icon-512.png','maskable-512.png'];
+const appFiles=['./','reader.js?v=5','reader.css?v=5','install.js?v=5','pdf.min.js','pdf.worker.min.js','pdf-writer.js','manifest.webmanifest?v=5','icon-192.png','icon-512.png','maskable-512.png'];
 const urls=appFiles.map(name=>new URL(name,root).href);
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})))));
@@ -43,9 +43,18 @@ self.addEventListener('fetch',event=>{
   }
   if(req.method!=='GET')return;
   const home=url.pathname===new URL(root).pathname||url.pathname===new URL('index.html',root).pathname;
-  if(!home&&!urls.includes(req.url))return;
+  const manifest=url.origin===new URL(root).origin&&url.pathname===new URL('manifest.webmanifest',root).pathname;
+  if(!home&&!manifest&&!urls.includes(req.url))return;
   event.respondWith((async()=>{
     const cache=await caches.open(version);
+    if(manifest){
+      // Manifest changes must reach the browser for OS file associations to refresh.
+      try{
+        const response=await fetch(req,{cache:'no-cache'});
+        if(response.ok)return response;
+      }catch{}
+      return (await cache.match(new URL('manifest.webmanifest?v=5',root).href))||Response.error();
+    }
     if(home){
       try{
         const response=await fetch(req);
