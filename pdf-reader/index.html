@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#141f31"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
-<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=7"><script type="module" src="./reader.js?v=7"></script></head>
+<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=8"><script type="module" src="./reader.js?v=8"></script></head>
 <body>
 <main id="home">
 <nav><a href="https://aiyugabharat.com/#projects"><b>AB</b>Aiyuga Bharat</a><span>PDF Reader</span></nav>
@@ -65,9 +65,11 @@
 <button id="atEnd" class="choice">At the end of the PDF</button>
 <button id="removeBlank" class="choice" hidden>Remove this added page</button>
 </dialog>
+<progress id="progressRead" max="1" value="0" aria-label="Reading progress"></progress>
+<aside id="panel" hidden aria-label="Reader tools"><header><select id="sections" aria-label="Tool category"></select><button id="hidePanel" aria-label="Close tools">×</button></header><div id="panelBody"></div></aside>
 <div id="dock" role="group" aria-label="Reader controls">
 <div class="tools" id="navigation">
-<button id="position" title="Move toolbar to bottom"></button><button id="close" title="Close PDF"></button><i></i>
+<button id="toolsMenu" title="Reader tools" aria-expanded="false"></button><button id="position" title="Move toolbar to bottom"></button><button id="close" title="Close PDF"></button><i></i>
 <button id="prev" title="Previous page"></button><input id="pageNo" type="number" min="1" aria-label="Page number"><span id="total"></span><button id="next" title="Next page"></button><i></i>
 <button id="minus" title="Zoom out"></button><button id="fit" title="Fit width"></button><button id="plus" title="Zoom in"></button>
 <button id="turn" title="Rotate 90°"></button></div>

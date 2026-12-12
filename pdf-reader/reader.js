@@ -1,9 +1,16 @@
+import reading from './reading.js';
+import {openPanel} from './panel.js';
+import {clampZoom} from './reading.js';
+let mode='Continuous';
+const events=new EventTarget();
+const columns=()=>mode==='Two pages'||mode==='Book'?2:1;
 import * as local from './local-pdfs.js?v=7';
 let originalFile;
 const el=id=>document.getElementById(id);
 const viewer=el('viewer'),desk=el('desk'),stack=el('stack'),palette=el('palette');
 let pages=[],doc,current=0,busy=false,dirty=false,filename='',zoom=1,active=null,tool='hand',last='pen';
 const paths={
+ toolsMenu:'M3 5h18M3 12h18M3 19h18',
  addPage:'M14 2H5v20h14V7l-5-5ZM14 2v6h5M8 14h8M12 10v8',
  position:'M3 4h18v16H3ZM3 15h18',
  close:'M5 5l14 14M19 5 5 19',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
@@ -214,6 +221,7 @@ const observer=new IntersectionObserver(entries=>{
 },{root:desk,rootMargin:'650px 0px'});
 function controls(){
   if(!pages.length)return;
+  events.dispatchEvent(new Event("page"));
   const page=pages[current];
   if(document.activeElement!==el('pageNo'))el('pageNo').value=current+1;
   el('prev').disabled=current===0;
@@ -223,6 +231,7 @@ function controls(){
 }
 function sync(){
   if(!pages.length||active)return;
+  if(mode==='Single page'){controls();return}
   const center=desk.scrollTop+desk.clientHeight*.5;
   let lo=0,hi=pages.length-1;
   while(lo<hi){
@@ -231,6 +240,7 @@ function sync(){
   }
   if(desk.scrollTop<2)lo=0;
   else if(desk.scrollTop+desk.clientHeight>=desk.scrollHeight-2)lo=pages.length-1;
+  if(columns()===2&&pages[current].node.offsetTop===pages[lo].node.offsetTop)lo=current;
   current=lo;controls();
 }
 desk.onscroll=()=>{sync();scheduleDetail();recordPosition()};
@@ -238,7 +248,9 @@ function jump(i){
   if(!pages[i]||busy)return;
   endStroke();
   desk.focus({preventScroll:true});
+  if(mode==='Single page')pages.forEach((p,k)=>p.node.hidden=i!==k);
   const n=pages[i].node;
+  if(columns()===2&&n.offsetWidth>desk.clientWidth/2)desk.scrollLeft=n.offsetLeft;
   desk.scrollTop=n.offsetTop-Math.max(4,(desk.clientHeight-n.offsetHeight)/2);
   current=i;controls();popup(false);recordPosition();
 }
@@ -247,9 +259,11 @@ function layout(value,reset=false){
   const anchor=pages[current].node;
   const fraction=reset?0:(desk.scrollTop+desk.clientHeight/2-anchor.offsetTop)/Math.max(1,anchor.offsetHeight);
   const horizontal=(desk.scrollLeft+desk.clientWidth/2)/Math.max(1,desk.scrollWidth);
-  zoom=Math.max(.5,Math.min(8,value));
-  const width=Math.floor((desk.clientWidth-32)*zoom);
+  zoom=clampZoom(value);
+  const width=Math.max(1,Math.floor((desk.clientWidth-32)*zoom/columns()));
+  stack.dataset.mode=mode;
   for(const page of pages){
+    page.node.hidden=mode==='Single page'&&page.index!==current;
     const v=view(page);
     page.node.style.width=width+'px';
     page.node.style.height=Math.round(width*v.height/v.width)+'px';
@@ -257,8 +271,8 @@ function layout(value,reset=false){
   desk.scrollTop=reset?0:anchor.offsetTop+fraction*anchor.offsetHeight-desk.clientHeight/2;
   desk.scrollLeft=reset?0:horizontal*desk.scrollWidth-desk.clientWidth/2;
   el('fit').textContent=Math.round(100*zoom)+'%';
-  el('minus').disabled=zoom<=.5;
-  el('plus').disabled=zoom>=8;
+  el('minus').disabled=zoom<=.25;
+  el('plus').disabled=zoom>=16;
   for(const page of nearby){release(page);draw(page)}
   sync();recordPosition();
 }
@@ -508,6 +522,7 @@ async function openPDF(file,recentId){
 }
 function closeReader(){
   clearTimeout(positionTimer);session=null;indicator('');
+  events.dispatchEvent(new Event('close'));mode='Continuous';
   options.close();pageAnchor=null;
   observer.disconnect();nearby.clear();active=null;
   pages.forEach(release);pages=[];stack.replaceChildren();
@@ -591,7 +606,7 @@ function endStroke(e){
   if(!nearby.has(page))release(page);
 }
 document.addEventListener('keydown',e=>{
-  if(viewer.hidden||busy||options.open||e.target===el('pageNo'))return;
+  if(viewer.hidden||busy||options.open||e.target.closest('input,textarea,select,#panel'))return;
   if(e.key==='Escape')popup(false);
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
     e.preventDefault();historyMove(e.key.toLowerCase()==='z'&&!e.shiftKey);
@@ -639,3 +654,14 @@ setup(async file=>{
   if(doc&&!(await leaveReader()))return;
   await openPDF(file);
 });
+
+const api={
+ el,events,viewer,desk,stack,layout,jump,view,changed,controls,makePage,refreshPages,observer,nearby,release,local,
+ end:()=>{endStroke();popup(false)},notify:message=>indicator(message,true),
+ select:id=>selectTool(id,false),refresh:p=>{if(p.ink)repaint(p.ink,p,geometry(p.ink));controls()},
+ get page(){return pages[current]},get pages(){return pages},get file(){return originalFile},get doc(){return doc},
+ get busy(){return busy},get tool(){return tool},get zoom(){return zoom},get mode(){return mode},get columns(){return columns()},
+ setMode(value){const i=current;mode=value;layout(zoom,true);jump(i)}
+};
+openPanel(api);
+reading(api);

@@ -3,3 +3,8 @@ Matched production source files to master. PDF.js, pdf-lib, IndexedDB v1, local 
 
 Pending — No physical device file association or native store test. Production remains the fallback.
 
+## Phase 1 — Reading engine · PARTIAL · 2026-12-12T10:48:08Z
+Tool panel, reading layouts, zoom range, fit modes, progress, focus, fullscreen, navigation history and shortcuts.
+
+Pending — Browser layout coverage, pinch gestures and very large zoom tiles need verification.
+

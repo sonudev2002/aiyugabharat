@@ -133,3 +133,20 @@ footer,#status:not(:empty){margin-top:20px}
 #recentRows span{display:block;color:#bacee8;font-size:.8rem;margin-top:3px}
 #localStatus:not(:empty){position:absolute;z-index:1;top:10px;left:10px;max-width:calc(100% - 84px);padding:6px 12px;background:#182738ef;color:#d9ebff;font-size:.82rem;border-radius:9px;pointer-events:none}
 #notice:not(:empty){z-index:2}
+
+#stack:is([data-mode="Two pages"],[data-mode="Book"]){display:grid;grid-template-columns:repeat(2,max-content);justify-content:center;align-items:start;gap:12px}
+#stack[data-mode="Book"] .page:first-child{grid-column:2}
+#progressRead{position:absolute;top:0;left:0;width:100%;height:3px;border:0;accent-color:#87c9ff;pointer-events:none}
+#panel{position:absolute;z-index:4;left:10px;top:11px;width:min(316px,calc(100% - 78px));max-height:calc(100% - 120px);display:flex;flex-direction:column;background:#202c40;border:1px solid #ffffff2a;border-radius:16px;box-shadow:0 12px 35px #0006;overflow:hidden}
+.right #panel{max-height:calc(100% - 24px)}
+#panel header{display:flex;gap:6px;padding:10px;border-bottom:1px solid #ffffff22}
+#panel select,#panel input,#panel textarea{min-width:0;max-width:100%;padding:8px;border-radius:8px;border:1px solid #ffffff30;color:#fff;background:#142034;font:inherit}
+#sections{flex:1;font-weight:bold}
+#panelBody{padding:12px;overflow:auto;overflow-wrap:anywhere;font-size:.91rem}
+#panelBody h3{margin:0 0 4px}
+#viewer #panelBody button{width:100%;height:auto;min-height:36px;padding:7px 10px;margin:5px 0;background:#314461;justify-content:start;text-align:left;font-size:.91rem;overflow-wrap:anywhere}
+#viewer #panelBody button:hover{background:#415f86}
+#panelBody label{display:grid;gap:4px;margin:9px 0}
+#panelBody small{display:block;text-align:left;margin:6px 0}
+#desk.focusMode~#dock .tools>*:not(#toolsMenu){display:none}
+#viewer #toolsMenu{background:#385374;color:#b8ddff}
