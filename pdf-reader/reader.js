@@ -101,40 +101,54 @@ function canvasFor(v){
   return canvas;
 }
 // Redraw just the visible area directly from PDF at high zoom.
+// Sample at twice the screen density, including mobile pinch zoom.
+const pixelScale=()=>2*devicePixelRatio*(window.visualViewport?.scale||1);
+window.visualViewport?.addEventListener('resize',scheduleDetail);
+window.visualViewport?.addEventListener('scroll',scheduleDetail);
 let detailTimer;
 function clearDetail(page){
   page.detailTask?.cancel();page.detailTask=null;
-  page.detail?.remove();page.detail=null;
+  page.detail?.remove();page.detail=null;page.tile=null;
 }
 function scheduleDetail(){
-  clearTimeout(detailTimer);
-  detailTimer=setTimeout(()=>nearby.forEach(detail),85);
+  if(!detailTimer)detailTimer=requestAnimationFrame(()=>{detailTimer=0;nearby.forEach(detail)});
 }
 async function detail(page){
   if(!page.ink)return;
   const rect=page.node.getBoundingClientRect();
   const bounds=desk.getBoundingClientRect();
-  const ratio=Math.max(1.5,devicePixelRatio);
-  if(page.ink.width>=rect.width*ratio-1)return;
-  const left=Math.max(0,Math.floor(bounds.left-rect.left)-48);
-  const top=Math.max(0,Math.floor(bounds.top-rect.top)-48);
-  const width=Math.min(rect.width-left,Math.ceil(bounds.right-rect.left)-left+48);
-  const height=Math.min(rect.height-top,Math.ceil(bounds.bottom-rect.top)-top+48);
-  if(width<=0||height<=0){clearDetail(page);return}
+  const ratio=pixelScale();
+  if(page.ink.width>=rect.width*ratio-1){clearDetail(page);return}
+  const vv=window.visualViewport;
+  const x=vv?.offsetLeft||0,y=vv?.offsetTop||0;
+  const l=Math.max(0,Math.floor(Math.max(x,bounds.left)-rect.left));
+  const t=Math.max(0,Math.floor(Math.max(y,bounds.top)-rect.top));
+  const r=Math.min(rect.width,Math.ceil(Math.min(x+(vv?.width||innerWidth),bounds.right)-rect.left));
+  const b=Math.min(rect.height,Math.ceil(Math.min(y+(vv?.height||innerHeight),bounds.bottom)-rect.top));
+  if(l>=r||t>=b){clearDetail(page);return}
+  const old=page.tile;
+  if(old&&old.ratio===ratio&&l>=old.left&&t>=old.top&&r<=old.right&&b<=old.bottom)return;
+  // Keep the last finished tile visible while the next one renders.
+  if(page.detailTask)return;
+  const pad=Math.ceil(180/(vv?.scale||1));
+  const left=Math.max(0,l-pad),top=Math.max(0,t-pad);
+  const right=Math.min(rect.width,r+pad),bottom=Math.min(rect.height,b+pad);
+  const width=right-left,height=bottom-top;
   const dpi=Math.min(ratio,Math.sqrt(14000000/(width*height)),8000/Math.max(width,height));
+  if(dpi<=page.ink.width/rect.width){clearDetail(page);return}
   const v=view(page);
   const viewport=view(page,rect.width*dpi/v.width);
   const layer=canvasFor({width:width*dpi,height:height*dpi});
   layer.className='detail';
   Object.assign(layer.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px',pointerEvents:'none'});
-  page.detailTask?.cancel();
-  const task=page.source.render({canvasContext:layer.getContext('2d'),viewport,transform:[1,0,0,1,-left*dpi,-top*dpi]});
+  const task=page.source.render({canvasContext:layer.getContext('2d',{alpha:false}),viewport,transform:[1,0,0,rect.height*dpi/viewport.height,-left*dpi,-top*dpi]});
   page.detailTask=task;
   try{
     await task.promise;
     if(task!==page.detailTask||!page.ink)return;
     page.detail?.remove();
-    page.detail=layer;
+    page.detail=layer;page.tile={left,top,right,bottom,ratio};
+    scheduleDetail();
     page.ink.before(layer);
   }catch{ /* Keep the full-page view if this tile was cancelled. */ }
   finally{if(page.detailTask===task)page.detailTask=null}
@@ -149,16 +163,17 @@ function release(page){
 async function draw(page){
   if(page.ink||page.task)return;
   const v=view(page);
-  const target=Math.min(4000,Math.sqrt(8400000*Math.max(v.height/v.width,v.width/v.height)),
-    Math.max(1200,page.node.clientWidth*Math.max(1.5,devicePixelRatio)*Math.max(1,v.height/v.width)));
+  const target=Math.min(4000,Math.sqrt(9000000*Math.max(v.height/v.width,v.width/v.height)),
+    Math.max(1200,page.node.clientWidth*pixelScale()*Math.max(1,v.height/v.width)));
   const viewport=view(page,target/Math.max(v.width,v.height));
   const base=canvasFor(viewport);
-  const task=page.source.render({canvasContext:base.getContext('2d'),viewport});
+  base.height=Math.max(1,Math.round(page.node.clientHeight*base.width/page.node.clientWidth));
+  const task=page.source.render({canvasContext:base.getContext('2d',{alpha:false}),viewport,transform:[base.width/viewport.width,0,0,base.height/viewport.height,0,0]});
   page.task=task;
   try{
     await task.promise;
     if(task!==page.task)return;
-    const ink=page.ink=canvasFor(viewport);
+    const ink=page.ink=canvasFor(base);
     ink.className='ink';ink.setAttribute('aria-label','Drawing layer '+(page.index+1));
     repaint(ink,page,geometry(ink));
     page.node.append(base,ink);
@@ -211,8 +226,8 @@ function layout(value,reset=false){
   const anchor=pages[current].node;
   const fraction=reset?0:(desk.scrollTop+desk.clientHeight/2-anchor.offsetTop)/Math.max(1,anchor.offsetHeight);
   const horizontal=(desk.scrollLeft+desk.clientWidth/2)/Math.max(1,desk.scrollWidth);
-  zoom=Math.max(.5,Math.min(4,value));
-  const width=Math.floor(Math.min(1360,desk.clientWidth-32)*zoom);
+  zoom=Math.max(.5,Math.min(8,value));
+  const width=Math.floor((desk.clientWidth-32)*zoom);
   for(const page of pages){
     const v=view(page);
     page.node.style.width=width+'px';
@@ -222,7 +237,7 @@ function layout(value,reset=false){
   desk.scrollLeft=reset?0:horizontal*desk.scrollWidth-desk.clientWidth/2;
   el('fit').textContent=Math.round(100*zoom)+'%';
   el('minus').disabled=zoom<=.5;
-  el('plus').disabled=zoom>=4;
+  el('plus').disabled=zoom>=8;
   for(const page of nearby){release(page);draw(page)}
   sync();
 }
@@ -252,7 +267,7 @@ async function openPDF(file){
   try{
     const lib=await import('./pdf.min.js');
     lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.js';
-    doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise;
+    doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),wasmUrl:new URL("./wasm/",import.meta.url).href,isEvalSupported:false,useSystemFonts:true}).promise;
     originalFile=file;
     filename=file.name.replace(/\.pdf$/i,'');
     for(let i=0;i<doc.numPages;i++){
@@ -376,39 +391,15 @@ document.addEventListener('keydown',e=>{
 async function annotatedPDF(){
   const edited=pages.filter(p=>p.marks.length||p.rotation!==p.source.rotate);
   if(!edited.length)return originalFile;
-  const {PDFDocument,degrees,rgb,LineCapStyle}=await import('./pdf-writer.js');
+  const {PDFDocument,degrees}=await import('./pdf-writer.js');
+  const {appendInk}=await import("./vector-ink.js?v=5");
   const output=await PDFDocument.load(await originalFile.arrayBuffer(),{updateMetadata:false});
   for(const p of edited){
     el('notice').textContent='Saving page '+(p.index+1)+' / '+pages.length;
     const page=output.getPage(p.index);
     if(p.rotation!==p.source.rotate)page.setRotation(degrees(p.rotation));
     if(!p.marks.length)continue;
-    const v=view(p);
-    const [x0,y0,x1,y1]=p.source.view;
-    const w=x1-x0,h=y1-y0;
-    const point=([x,y])=>v.convertToPdfPoint(x*v.width,y*v.height);
-    if(p.marks.some(stroke=>stroke.kind==='eraser')){
-      // Composite partial erasures on transparent ink only, never the source page.
-      const scale=3600/Math.max(w,h);
-      const layer=canvasFor({width:w*scale,height:h*scale});
-      const marks=p.marks.map(stroke=>({...stroke,points:stroke.points.map(pt=>{
-        const [x,y]=point(pt);return [(x-x0)/w,(y1-y)/h];
-      })}));
-      repaint(layer,{marks},geometry(layer));
-      const png=await new Promise(resolve=>layer.toBlob(resolve,'image/png'));
-      layer.width=0;
-      const image=await output.embedPng(await png.arrayBuffer());
-      page.drawImage(image,{x:x0,y:y0,width:w,height:h});
-      continue;
-    }
-    for(const stroke of p.marks){
-      const pts=stroke.points.map(point);
-      if(pts.length===1)pts.push([pts[0][0]+.01,pts[0][1]]);
-      const path=pts.map(([x,y],i)=>(i?'L':'M')+x.toFixed(4)+' '+(-y).toFixed(4)).join(' ');
-      const channels=stroke.color.slice(1).match(/../g).map(c=>parseInt(c,16)/255);
-      page.drawSvgPath(path,{x:0,y:0,borderColor:rgb(...channels),borderOpacity:stroke.kind==='marker'?0.38:1,
-        borderWidth:stroke.weight*Math.max(w,h),borderLineCap:LineCapStyle.Round});
-    }
+    appendInk(page,p.marks,view(p),p.source.view);
   }
   return new Blob([await output.save({updateFieldAppearances:false})],{type:'application/pdf'});
 }
