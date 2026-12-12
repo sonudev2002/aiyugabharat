@@ -81,7 +81,7 @@ footer,#status:not(:empty){margin-top:20px}
 
 .actions,.setup{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .actions{margin:26px auto 12px}
-#open,#install{margin:0;padding:12px 24px;font-size:1rem;border:1px solid #acd6ff;border-radius:11px;font-weight:650}
+#open,#newPdf,#install{margin:0;padding:12px 24px;font-size:1rem;border:1px solid #acd6ff;border-radius:11px;font-weight:650}
 #install{gap:8px;background:#14263d;color:#c5e3ff}
 #install:hover{background:#314968}
 .setup{margin-top:8px;font-size:.88rem;gap:6px 16px}
@@ -98,7 +98,7 @@ footer,#status:not(:empty){margin-top:20px}
 #steps summary{cursor:pointer;font-weight:650}
 #steps p{font-size:1rem;margin:10px 0}
 #steps .footnote{font-size:.88rem;color:#b3c8df}
-@media(max-width:480px){#home{padding:86px 14px 22px}#drop{padding:22px 12px}#drop>svg{width:94px;height:94px}#open,#install{padding:11px 14px}.actions{gap:7px}nav{gap:9px}nav span{font-size:.9rem;padding-left:9px}nav a{font-size:1rem}}
+@media(max-width:480px){#home{padding:86px 14px 22px}#drop{padding:22px 12px}#drop>svg{width:94px;height:94px}#open,#newPdf,#install{padding:11px 14px}.actions{gap:7px}nav{gap:9px}nav span{font-size:.9rem;padding-left:9px}nav a{font-size:1rem}}
 
 #pageOptions{background:#303135;color:#f4f5f8;border:1px solid #ffffff26;border-radius:18px;padding:16px 20px 20px;width:min(334px,94vw);box-shadow:0 18px 60px #0008}
 #pageOptions::backdrop{background:#10141c99}
@@ -133,3 +133,8 @@ footer,#status:not(:empty){margin-top:20px}
 #recentRows span{display:block;color:#bacee8;font-size:.8rem;margin-top:3px}
 #localStatus:not(:empty){position:absolute;z-index:1;top:10px;left:10px;max-width:calc(100% - 84px);padding:6px 12px;background:#182738ef;color:#d9ebff;font-size:.82rem;border-radius:9px;pointer-events:none}
 #notice:not(:empty){z-index:2}
+
+#newPdf{background:#b5efdc;color:#123b33;border-color:#b5efdc}
+#newPdf:hover{background:#d1faed}
+.page .ayb-mark{position:absolute;top:50%;left:50%;height:auto;pointer-events:none;user-select:none}
+@media(max-width:480px){.actions{max-width:340px}#newPdf{font-size:.94rem}}

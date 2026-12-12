@@ -1,5 +1,38 @@
 import * as local from './local-pdfs.js?v=7';
 let originalFile;
+const logoUrl=new URL('./ayb-logo.webp',import.meta.url).href;
+const markOpacity=0.085, markScale=0.58;
+let logoBytes;
+async function embedLogo(pdf){
+  if(!logoBytes){
+    const img=new Image();
+    img.src=logoUrl;
+    await img.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    const ctx=canvas.getContext('2d',{alpha:false});
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.93));
+    logoBytes=new Uint8Array(await blob.arrayBuffer());
+  }
+  return pdf.embedJpg(logoBytes);
+}
+function watermark(page,logo){
+  const {width,height}=page.getSize();
+  const side=Math.min(width,height)*markScale;
+  page.drawImage(logo,{x:(width-side)/2,y:(height-side)/2,width:side,height:side,opacity:markOpacity});
+}
+async function newSheet(){
+  const {PDFDocument}=await import('./pdf-writer.js');
+  const pdf=await PDFDocument.create();
+  // Unique bytes keep local history and notes separate even for identical blank pages.
+  pdf.setSubject('AYB notebook '+crypto.randomUUID());
+  const page=pdf.addPage([595.28,841.89]);
+  watermark(page,await embedLogo(pdf));
+  const name='AYB Notes '+new Date().toISOString().replace('T',' ').slice(0,19).replaceAll(':','-')+' UTC.pdf';
+  return new File([await pdf.save()],name,{type:'application/pdf'});
+}
 const el=id=>document.getElementById(id);
 const viewer=el('viewer'),desk=el('desk'),stack=el('stack'),palette=el('palette');
 let pages=[],doc,current=0,busy=false,dirty=false,filename='',zoom=1,active=null,tool='hand',last='pen';
@@ -251,6 +284,11 @@ function layout(value,reset=false){
   const width=Math.floor((desk.clientWidth-32)*zoom);
   for(const page of pages){
     const v=view(page);
+    if(!page.source){
+      const mark=page.node.querySelector('.ayb-mark');
+      mark.style.width=100*markScale*Math.min(v.width,v.height)/v.width+'%';
+      mark.style.transform='translate(-50%,-50%) rotate('+page.rotation+'deg)';
+    }
     page.node.style.width=width+'px';
     page.node.style.height=Math.round(width*v.height/v.width)+'px';
   }
@@ -289,6 +327,12 @@ function makePage(index,source,size){
   const node=document.createElement('section');
   node.className='page';
   if(source)node.append(document.createElement('span'));
+  else{
+    const mark=new Image();
+    mark.alt='';mark.className='ayb-mark';mark.src=logoUrl;mark.draggable=false;
+    mark.style.opacity=markOpacity;
+    node.append(mark);
+  }
   const page={source,size,node,rotation:source?.rotate??0,marks:[],future:[]};
   numberPage(page,index);
   return page;
@@ -300,7 +344,7 @@ el('addPage').onclick=()=>{
   endStroke();popup(false);
   pageAnchor=pages[current];
   count.value=1;
-  el('pageHint').textContent='Same size and orientation as page '+(current+1)+'.';
+  el('pageHint').textContent='Same size and orientation as page '+(current+1)+'. Includes a light AYB watermark.';
   el('below').textContent='Below page '+(current+1);
   el('removeBlank').hidden=!!pageAnchor.source;
   options.showModal();
@@ -446,13 +490,18 @@ async function leaveReader(){
   }finally{busy=false;viewer.inert=false}
 }
 
-async function openPDF(file,recentId){
-  if(!file||busy)return;
+el('newPdf').onclick=()=>openPDF(null,null,true);
+async function openPDF(file,recentId,create=false){
+  if((!file&&!create)||busy)return;
   busy=true;
-  el('open').disabled=true;
+  el('newPdf').disabled=el('open').disabled=true;
   const status=el('status');
   status.textContent='Opening PDF…';
   try{
+    if(create){
+      status.textContent='Creating blank PDF…';
+      file=await newSheet();
+    }
     const lib=await import('./pdf.min.js');
     lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.js';
     const bytes=new Uint8Array(await file.arrayBuffer());
@@ -502,9 +551,9 @@ async function openPDF(file,recentId){
     for(const page of pages)observer.observe(page.node);
     desk.focus();status.textContent='';
   }catch{
-    status.textContent='Unable to open this file. Choose a valid, unlocked PDF.';
+    status.textContent=create?'Unable to create a blank page. Please reload and try again.':'Unable to open this file. Choose a valid, unlocked PDF.';
     closeReader();
-  }finally{busy=false;el('open').disabled=false}
+  }finally{busy=false;el('newPdf').disabled=el('open').disabled=false}
 }
 function closeReader(){
   clearTimeout(positionTimer);session=null;indicator('');
@@ -609,9 +658,11 @@ async function annotatedPDF(){
   const {PDFDocument,degrees}=await import('./pdf-writer.js');
   const {appendInk}=await import("./vector-ink.js?v=5");
   const output=await PDFDocument.load(await originalFile.arrayBuffer(),{updateMetadata:false});
+  const logo=edited.some(p=>!p.source)?await embedLogo(output):null;
   for(const p of edited){
     el('notice').textContent='Saving page '+(p.index+1)+' / '+pages.length;
     const page=p.source?output.getPage(p.index):output.insertPage(p.index,p.size);
+    if(!p.source)watermark(page,logo);
     if(p.rotation!==(p.source?.rotate??0))page.setRotation(degrees(p.rotation));
     if(!p.marks.length)continue;
     appendInk(page,p.marks,view(p),p.source?.view??[0,0,...p.size]);
