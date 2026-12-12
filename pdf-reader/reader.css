@@ -99,3 +99,17 @@ footer,#status:not(:empty){margin-top:20px}
 #steps p{font-size:1rem;margin:10px 0}
 #steps .footnote{font-size:.88rem;color:#b3c8df}
 @media(max-width:480px){#home{padding:86px 14px 22px}#drop{padding:22px 12px}#drop>svg{width:94px;height:94px}#open,#install{padding:11px 14px}.actions{gap:7px}nav{gap:9px}nav span{font-size:.9rem;padding-left:9px}nav a{font-size:1rem}}
+
+#pageOptions{background:#303135;color:#f4f5f8;border:1px solid #ffffff26;border-radius:18px;padding:16px 20px 20px;width:min(334px,94vw);box-shadow:0 18px 60px #0008}
+#pageOptions::backdrop{background:#10141c99}
+#pageOptions header,#pageOptions label{display:flex;align-items:center;justify-content:space-between}
+#pageOptions strong{font-size:1.12rem}
+#pageOptions p{color:#c4cad4;font-size:.88rem;margin:4px 0 16px}
+#pageOptions label{margin-bottom:16px;font-size:.94rem}
+#pageCount{background:#202124;border:1px solid #ffffff38;border-radius:8px;padding:6px;width:72px;text-align:center}
+#viewer #cancelPage{font-size:1.55rem}
+#viewer #pageOptions .choice{width:100%;min-height:44px;height:auto;padding:9px;margin-top:8px;background:#ffffff12}
+#viewer #pageOptions #below{background:#a6d3ff;color:#142c45;font-weight:600}
+#viewer #pageOptions #removeBlank{color:#ffb7af}
+#viewer #pageOptions .choice:hover{filter:brightness(1.15)}
+@media(max-width:400px){#viewer:not(.right) #drawing button{width:9.4vw}}

@@ -3,6 +3,7 @@ const el=id=>document.getElementById(id);
 const viewer=el('viewer'),desk=el('desk'),stack=el('stack'),palette=el('palette');
 let pages=[],doc,current=0,busy=false,dirty=false,filename='',zoom=1,active=null,tool='hand',last='pen';
 const paths={
+ addPage:'M14 2H5v20h14V7l-5-5ZM14 2v6h5M8 14h8M12 10v8',
  position:'M3 4h18v16H3ZM3 15h18',
  close:'M5 5l14 14M19 5 5 19',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
  minus:'M5 12h14',plus:'M5 12h14M12 5v14',
@@ -94,7 +95,22 @@ function repaint(canvas,page,g){
   for(const stroke of page.marks||[])paint(ctx,stroke,g);
 }
 function geometry(canvas){return {W:canvas.width,H:canvas.height,x:0,y:0,dw:canvas.width,dh:canvas.height}}
-function view(page,scale=1){return page.source.getViewport({scale,rotation:page.rotation})}
+function view(page,scale=1){
+  const rotation=page.rotation;
+  if(page.source)return page.source.getViewport({scale,rotation});
+  // Added sheets have a zero-based media box and no source PDF to render.
+  const [w,h]=page.size,sideways=rotation%180!==0;
+  return {width:(sideways?h:w)*scale,height:(sideways?w:h)*scale,
+    convertToPdfPoint(x,y){
+      x/=scale;y/=scale;
+      switch(rotation){
+        case 90:return [y,x];
+        case 180:return [w-x,y];
+        case 270:return [w-y,h-x];
+        default:return [x,h-y];
+      }
+    }};
+}
 function canvasFor(v){
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(v.width));canvas.height=Math.max(1,Math.round(v.height));
@@ -114,7 +130,7 @@ function scheduleDetail(){
   if(!detailTimer)detailTimer=requestAnimationFrame(()=>{detailTimer=0;nearby.forEach(detail)});
 }
 async function detail(page){
-  if(!page.ink)return;
+  if(!page.ink||!page.source)return;
   const rect=page.node.getBoundingClientRect();
   const bounds=desk.getBoundingClientRect();
   const ratio=pixelScale();
@@ -158,7 +174,7 @@ function release(page){
   page.task?.cancel();page.task=null;
   for(const c of page.node.querySelectorAll('canvas')){c.remove();c.width=0}
   page.ink=null;
-  page.source.cleanup();
+  page.source?.cleanup();
 }
 async function draw(page){
   if(page.ink||page.task)return;
@@ -168,19 +184,23 @@ async function draw(page){
   const viewport=view(page,target/Math.max(v.width,v.height));
   const base=canvasFor(viewport);
   base.height=Math.max(1,Math.round(page.node.clientHeight*base.width/page.node.clientWidth));
-  const task=page.source.render({canvasContext:base.getContext('2d',{alpha:false}),viewport,transform:[base.width/viewport.width,0,0,base.height/viewport.height,0,0]});
-  page.task=task;
-  try{
-    await task.promise;
-    if(task!==page.task)return;
-    const ink=page.ink=canvasFor(base);
-    ink.className='ink';ink.setAttribute('aria-label','Drawing layer '+(page.index+1));
-    repaint(ink,page,geometry(ink));
-    page.node.append(base,ink);
-    bindInk(page,ink);scheduleDetail();
-  }catch(e){
-    if(task===page.task)page.node.firstChild.textContent='Unable to render page '+(page.index+1);
-  }finally{if(task===page.task)page.task=null}
+  if(page.source){
+    const task=page.source.render({canvasContext:base.getContext('2d',{alpha:false}),viewport,transform:[base.width/viewport.width,0,0,base.height/viewport.height,0,0]});
+    page.task=task;
+    try{
+      await task.promise;
+      if(task!==page.task)return;
+      page.node.append(base);
+    }catch{
+      if(task===page.task)page.node.firstChild.textContent='Unable to render page '+(page.index+1);
+      return;
+    }finally{if(task===page.task)page.task=null}
+  }
+  const ink=page.ink=page.source?canvasFor(base):base;
+  ink.className='ink';ink.setAttribute('aria-label','Drawing layer '+(page.index+1));
+  repaint(ink,page,geometry(ink));
+  page.node.append(ink);
+  bindInk(page,ink);scheduleDetail();
 }
 const nearby=new Set();
 const observer=new IntersectionObserver(entries=>{
@@ -258,6 +278,65 @@ el('position').onclick=()=>{
   dock(right);
   try{localStorage.setItem('ayb-reader-dock',right?'right':'bottom')}catch{}
 };
+function numberPage(page,index){
+  page.index=index;page.node.dataset.index=index;
+  page.node.setAttribute('aria-label','Page '+(index+1));
+  if(page.source)page.node.firstChild.textContent='Page '+(index+1);
+  page.ink?.setAttribute('aria-label','Drawing layer '+(index+1));
+}
+function makePage(index,source,size){
+  const node=document.createElement('section');
+  node.className='page';
+  if(source)node.append(document.createElement('span'));
+  const page={source,size,node,rotation:source?.rotate??0,marks:[],future:[]};
+  numberPage(page,index);
+  return page;
+}
+const options=el('pageOptions'),count=el('pageCount');
+let pageAnchor;
+el('addPage').onclick=()=>{
+  if(busy||!pages.length)return;
+  endStroke();popup(false);
+  pageAnchor=pages[current];
+  count.value=1;
+  el('pageHint').textContent='Same size and orientation as page '+(current+1)+'.';
+  el('below').textContent='Below page '+(current+1);
+  el('removeBlank').hidden=!!pageAnchor.source;
+  options.showModal();
+};
+el('cancelPage').onclick=()=>options.close();
+function refreshPages(start,target){
+  options.close();dirty=true;
+  for(let i=start;i<pages.length;i++)numberPage(pages[i],i);
+  el('total').textContent='/ '+pages.length;
+  el('pageNo').max=pages.length;
+  el('notice').textContent='';
+  current=target;
+  layout(zoom,true);
+  jump(target);
+}
+function insertPages(atEnd){
+  if(!count.reportValidity()||busy)return;
+  const start=atEnd?pages.length:pageAnchor.index+1;
+  const {width,height}=view(pageAnchor);
+  const added=Array.from({length:count.valueAsNumber},(_,i)=>makePage(start+i,null,[width,height]));
+  const fragment=document.createDocumentFragment();
+  for(const p of added)fragment.append(p.node);
+  stack.insertBefore(fragment,pages[start]?.node??null);
+  pages.splice(start,0,...added);
+  refreshPages(start,start);
+  for(const p of added)observer.observe(p.node);
+}
+el('below').onclick=()=>insertPages(false);
+el('atEnd').onclick=()=>insertPages(true);
+el('removeBlank').onclick=()=>{
+  if(busy||pageAnchor.source)return;
+  if(pageAnchor.marks.length&&!confirm('Remove this added page and its annotations?'))return;
+  const index=pageAnchor.index;
+  observer.unobserve(pageAnchor.node);nearby.delete(pageAnchor);
+  release(pageAnchor);pageAnchor.node.remove();pages.splice(index,1);
+  refreshPages(index,Math.min(index,pages.length-1));
+};
 async function openPDF(file){
   if(!file||busy)return;
   busy=true;
@@ -272,12 +351,8 @@ async function openPDF(file){
     filename=file.name.replace(/\.pdf$/i,'');
     for(let i=0;i<doc.numPages;i++){
       const source=await doc.getPage(i+1);
-      const node=document.createElement('section');
-      node.className='page';node.dataset.index=i;
-      node.setAttribute('aria-label','Page '+(i+1));
-      const label=document.createElement('span');label.textContent='Page '+(i+1);
-      node.append(label);stack.append(node);
-      pages.push({source,index:i,node,rotation:source.rotate,marks:[],future:[]});
+      const page=makePage(i,source);
+      stack.append(page.node);pages.push(page);
       if(i%20===0)status.textContent='Opening page '+(i+1)+' / '+doc.numPages;
     }
     current=0;dirty=false;
@@ -294,6 +369,7 @@ async function openPDF(file){
   }finally{busy=false;el('open').disabled=false}
 }
 function closeReader(){
+  options.close();pageAnchor=null;
   observer.disconnect();nearby.clear();active=null;
   pages.forEach(release);pages=[];stack.replaceChildren();
   doc?.destroy();doc=null;originalFile=null;dirty=false;
@@ -376,7 +452,7 @@ function endStroke(e){
   if(!nearby.has(page))release(page);
 }
 document.addEventListener('keydown',e=>{
-  if(viewer.hidden||busy||e.target===el('pageNo'))return;
+  if(viewer.hidden||busy||options.open||e.target===el('pageNo'))return;
   if(e.key==='Escape')popup(false);
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
     e.preventDefault();historyMove(e.key.toLowerCase()==='z'&&!e.shiftKey);
@@ -389,17 +465,17 @@ document.addEventListener('keydown',e=>{
 // Keep the original content streams. Convert screen coordinates through the
 // rotated PDF viewport, including any non-zero crop box offset.
 async function annotatedPDF(){
-  const edited=pages.filter(p=>p.marks.length||p.rotation!==p.source.rotate);
+  const edited=pages.filter(p=>!p.source||p.marks.length||p.rotation!==p.source.rotate);
   if(!edited.length)return originalFile;
   const {PDFDocument,degrees}=await import('./pdf-writer.js');
   const {appendInk}=await import("./vector-ink.js?v=5");
   const output=await PDFDocument.load(await originalFile.arrayBuffer(),{updateMetadata:false});
   for(const p of edited){
     el('notice').textContent='Saving page '+(p.index+1)+' / '+pages.length;
-    const page=output.getPage(p.index);
-    if(p.rotation!==p.source.rotate)page.setRotation(degrees(p.rotation));
+    const page=p.source?output.getPage(p.index):output.insertPage(p.index,p.size);
+    if(p.rotation!==(p.source?.rotate??0))page.setRotation(degrees(p.rotation));
     if(!p.marks.length)continue;
-    appendInk(page,p.marks,view(p),p.source.view);
+    appendInk(page,p.marks,view(p),p.source?.view??[0,0,...p.size]);
   }
   return new Blob([await output.save({updateFieldAppearances:false})],{type:'application/pdf'});
 }
@@ -422,7 +498,7 @@ import {setup} from './install.js?v=4';
 setup(async file=>{
   if(busy){el('notice').textContent='Finish the current operation, then open the PDF again.';return}
   if(doc){
-    if(dirty&&!confirm('Open another PDF and discard unsaved annotations?'))return;
+    if(dirty&&!confirm('Open another PDF and discard unsaved edits?'))return;
     closeReader();
   }
   await openPDF(file);
