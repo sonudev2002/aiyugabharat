@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141f31"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="./manifest.webmanifest">
+<link rel="manifest" href="./manifest.webmanifest?v=5">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
-<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=4"><script type="module" src="./reader.js?v=4"></script></head>
+<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=5"><script type="module" src="./reader.js?v=5"></script></head>
 <body>
 <main id="home">
 <nav><a href="https://aiyugabharat.com/#projects"><b>AB</b>Aiyuga Bharat</a><span>PDF Reader</span></nav>
@@ -28,8 +28,10 @@
 <form method="dialog"><button aria-label="Close setup">×</button></form>
 <h2 id="helpTitle">Set up AYB PDF Reader</h2>
 <details id="windows"><summary>Windows laptop</summary>
-<p>Open this page in Edge or Chrome. Choose <b>Install app</b> or use the install icon in the address bar. Accept the browser’s installation prompt.</p>
-<p>In <b>Settings → Apps → Default apps</b>, search for <b>.pdf</b> and choose <b>AYB PDF Reader</b> if listed. Allow file access when prompted. Double-click a PDF to test.</p>
+<p>For PDF file associations, install AYB PDF Reader from this page in an up-to-date version of Microsoft Edge or Chrome. Use <b>Install app</b> or the browser’s install icon; a desktop shortcut alone is not enough.</p>
+<p>If AYB PDF Reader is already installed but missing from <b>Open with</b>, first download any unsaved annotated PDF and close the reader. Open <b>edge://apps</b> in Edge (or <b>chrome://apps</b> in Chrome), remove the old AYB PDF Reader installation, then install again from this page.</p>
+<p>Right-click a local PDF in File Explorer and select <b>Open with → Choose another app → AYB PDF Reader</b>. Allow the browser’s file-opening permission if prompted. To make it the default, choose <b>Always</b>, or select AYB PDF Reader under <b>Settings → Apps → Default apps → .pdf</b>.</p>
+<p id="fileHandlingHelp" role="status"></p>
 </details>
 <details id="android"><summary>Android</summary>
 <p>In Chrome, tap <b>⋮ → Add to Home screen → Install</b>. Open the installed app once while online.</p>

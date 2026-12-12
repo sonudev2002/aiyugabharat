@@ -427,7 +427,7 @@ el('save').onclick=async()=>{
   finally{busy=false;el('dock').inert=false}
 };
 
-import {setup} from './install.js?v=4';
+import {setup} from './install.js?v=5';
 setup(async file=>{
   if(busy){el('notice').textContent='Finish the current operation, then open the PDF again.';return}
   if(doc){

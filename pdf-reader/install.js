@@ -19,13 +19,35 @@ export function setup(open){
     const event=prompt;prompt=null;
     try{await event.prompt();await event.userChoice}catch{guide()}
   };
-  const failed=()=>{el('status').textContent='Could not receive the PDF. Choose Open PDF to select it.'};
-  if('launchQueue' in window){
-    window.launchQueue.setConsumer(async launch=>{
-      const handle=launch.files?.[0];
-      if(!handle)return;
-      try{await open(await handle.getFile())}catch{failed()}
-    });
+  const report=message=>{
+    const target=el('viewer').hidden?el('status'):el('notice');
+    target.textContent=message;
+  };
+  const failed=()=>report('Could not receive the PDF. Choose Open PDF to select it.');
+  const supportsFileLaunch=typeof window.launchQueue?.setConsumer==='function';
+  el('fileHandlingHelp').textContent=supportsFileLaunch
+    ? 'This browser supports file launching. Windows registration still requires installation and your permission.'
+    : 'File launching is not available in this browser. Use current desktop Edge or Chrome to install and register the reader.';
+  // Register before waiting for the service worker. The browser delivers the
+  // local File directly, including on a cold start or an offline launch.
+  if(supportsFileLaunch){
+    let pending=Promise.resolve();
+    try{
+      window.launchQueue.setConsumer(launch=>{
+        const handle=launch?.files?.[0];
+        if(!handle)return; // Ordinary app startup.
+        pending=pending.then(async()=>{
+          const file=await handle.getFile();
+          if(!(file instanceof File)||!(file.type==='application/pdf'||/\.pdf$/i.test(file.name))){
+            report('Choose a PDF document (.pdf).');
+            return;
+          }
+          await open(file);
+          if(launch.files.length>1)report('Open additional PDFs separately to keep each document in its own reader.');
+        }).catch(failed);
+        return pending;
+      });
+    }catch{report('File launching is unavailable. Choose Open PDF to select a document.')}
   }
   const key=new URL(location.href).searchParams.get('share');
   if(key)history.replaceState(null,'',location.pathname);
