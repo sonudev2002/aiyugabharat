@@ -113,3 +113,23 @@ footer,#status:not(:empty){margin-top:20px}
 #viewer #pageOptions #removeBlank{color:#ffb7af}
 #viewer #pageOptions .choice:hover{filter:brightness(1.15)}
 @media(max-width:400px){#viewer:not(.right) #drawing button{width:9.4vw}}
+
+.remember{display:flex;justify-content:center;align-items:center;gap:7px;font-size:.9rem;color:#d3e4f8;margin-top:14px;cursor:pointer}
+.remember input{accent-color:#9bcafa;width:16px;height:16px;flex:none}
+.hasRecent #drop{padding:18px 14px}
+.hasRecent #drop>svg{width:62px;height:62px}
+.hasRecent h1{font-size:1.85rem;margin-top:3px}
+.hasRecent #drop p,.hasRecent #drop small{display:none}
+.hasRecent .actions{margin:14px 0 8px}
+#recent{width:min(690px,100%);margin-top:19px}
+#recent header,#recentRows>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#recent h2{font-size:1.12rem;margin:0}
+#recent button{background:none;color:#b3d8ff;padding:10px;border-radius:9px;font-size:.88rem}
+#recent button:hover{background:#ffffff12}
+#recentRows{max-height:42dvh;overflow:auto}
+#recentRows>div{background:#ffffff09;border:1px solid #ffffff18;border-radius:13px;padding:3px 6px;margin-top:6px}
+#recentRows button:first-child{display:block;min-width:0;flex:1;text-align:left;color:white;font-size:1rem}
+#recentRows strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recentRows span{display:block;color:#bacee8;font-size:.8rem;margin-top:3px}
+#localStatus:not(:empty){position:absolute;z-index:1;top:10px;left:10px;max-width:calc(100% - 84px);padding:6px 12px;background:#182738ef;color:#d9ebff;font-size:.82rem;border-radius:9px;pointer-events:none}
+#notice:not(:empty){z-index:2}

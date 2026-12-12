@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#141f31"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
-<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=6"><script type="module" src="./reader.js?v=6"></script></head>
+<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=7"><script type="module" src="./reader.js?v=7"></script></head>
 <body>
 <main id="home">
 <nav><a href="https://aiyugabharat.com/#projects"><b>AB</b>Aiyuga Bharat</a><span>PDF Reader</span></nav>
@@ -20,9 +20,14 @@
 <div class="actions"><button id="open">Open PDF</button>
 <button id="install"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg><span>Install app</span></button></div>
 <small>or drop a PDF here</small>
+<label class="remember"><input type="checkbox" id="remember" checked> Remember PDFs and edits on this device</label>
 <div id="status" role="status"></div>
 </section>
-<footer>Your PDF stays on this device. Download a copy to keep your notes.</footer>
+<section id="recent" hidden aria-labelledby="recentHeading">
+<header><h2 id="recentHeading">Recent PDFs</h2><button id="clearAll">Clear all</button></header>
+<div id="recentRows"></div>
+</section>
+<footer>Saved in this browser only. Clearing site data removes local copies.<br>Download a PDF to keep a permanent copy.</footer>
 <div class="setup"><span id="offline" role="status"></span><button id="guide">Installation &amp; default apps</button></div>
 <dialog id="steps" aria-labelledby="helpTitle">
 <form method="dialog"><button aria-label="Close setup">×</button></form>
@@ -45,6 +50,7 @@
 <input type="file" id="file" accept="application/pdf,.pdf" hidden>
 <div id="viewer" class="right" hidden>
 <div id="desk" tabindex="0" role="region" aria-label="Continuous PDF pages"><div id="stack"></div></div>
+<div id="localStatus" role="status"></div>
 <div id="notice" role="status"></div>
 <div id="palette" hidden>
 <div class="row"><b id="brushTitle">Pen</b><button id="dismiss" aria-label="Close settings">×</button></div>
