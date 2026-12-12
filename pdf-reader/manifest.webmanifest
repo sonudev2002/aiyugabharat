@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "AYB PDF Reader",
-  "short_name": "AYB Reader",
+  "short_name": "AYB PDF Reader",
   "description": "Open, read and annotate PDF documents on your device.",
   "lang": "en",
   "start_url": "./",
@@ -16,7 +16,7 @@
     {"src":"./maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
   ],
   "file_handlers": [
-    {"action":"./","accept":{"application/pdf":[".pdf"]},"launch_type":"multiple-clients"}
+    {"action":"/pdf-reader/","accept":{"application/pdf":[".pdf"]},"launch_type":"multiple-clients"}
   ],
   "launch_handler": {"client_mode":"navigate-new"},
   "share_target": {
