@@ -1,0 +1,1 @@
+- P0 — No physical device file association or native store test. Production remains the fallback.

@@ -1,0 +1,1 @@
+P0 · 2026-12-12T10:46:45Z · Baseline audit · BASELINE · branch reader-professional · stable base 4f0055f · files DEVELOPMENT_PROGRESS.md FEATURE_CHECKLIST.md KNOWN_ISSUES.md RECOVERY_GUIDE.md TEST_RESULTS.md tests/check.mjs tests/offline.mjs 

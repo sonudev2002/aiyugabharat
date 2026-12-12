@@ -1,0 +1,1 @@
+- P0 · Baseline audit · BASELINE — Matched production source files to master. PDF.js, pdf-lib, IndexedDB v1, local autosave, continuous scrolling, ink and page insertion are present. PWA declares PDF launches and shares. Cache v7. Existing full-document page initialization and whole edit snapshots may be costly.

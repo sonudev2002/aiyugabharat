@@ -1,0 +1,2 @@
+# Recovery
+The stable starting point is 4f0055f0d752dbd9abd62f0af26c400193bb3fd2. Use git log -- pdf-reader to see the immutable phase IDs. Check out the desired commit on a new branch, run node tests/check.mjs from pdf-reader with Node 24 and serve the folder via localhost. Keep the original origin and IndexedDB database when releasing. Never clear site storage to roll back. Do not resave newer documents with an older editor. Keep development changes off master until acceptance.
