@@ -25,14 +25,30 @@ export function mistakeDialog(onPlace){
   document.body.append(dialog);
   const form=dialog.querySelector('form');
   form.querySelector('header button').onclick=()=>dialog.close();
+  let saveEdit=null,backup;
+  dialog.addEventListener('close',()=>{
+    if(!saveEdit)return;
+    saveEdit=null;
+    for(const [item,value] of backup){
+      if(item.type==='checkbox')item.checked=value;else item.value=value;
+    }
+    backup=null;
+  });
   form.onsubmit=e=>{
     e.preventDefault();
     const data=new FormData(form);
     const card={...Object.fromEntries(data),checks:days.map(day=>data.getAll('revision').includes(day))};
     dialog.close();
-    onPlace({...renderCard(card),card});
+    (saveEdit||onPlace)({...renderCard(card),card});
   };
-  return {dialog,reset:()=>form.reset(),open(){
+  return {dialog,reset:()=>form.reset(),open(card,onEdit){
+    saveEdit=onEdit;
+    form.querySelector('footer button').textContent=card?'Save changes':'Preview on page';
+    if(card){
+      backup=Array.from(form.querySelectorAll('input,select,textarea'),i=>[i,i.type==='checkbox'?i.checked:i.value]);
+      for(const key of ['subject','topic','kind','date','mistake','cause'])form.elements[key].value=card[key]||'';
+      form.querySelectorAll('[name=revision]').forEach((input,i)=>input.checked=card.checks[i]);
+    }
     const now=new Date();
     form.elements.date.value||=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
     dialog.showModal();

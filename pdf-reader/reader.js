@@ -1,4 +1,4 @@
-import {mistakeDialog,toggleRevision,wrap,renderCard} from './mistake.js?v=2';
+import {mistakeDialog,toggleRevision,wrap,renderCard} from './mistake.js?v=3';
 import * as local from './local-pdfs.js?v=7';
 let originalFile;
 const logoUrl=new URL('./ayb-logo.webp',import.meta.url).href;
@@ -102,6 +102,9 @@ function popup(open){
 }
 function selectTool(id,open){
   tool=id;
+  if(el('insertBar')&&!draft){
+    if(id==='typeText')configureBar('ready');else bar.hidden=true;
+  }
   if(brushes[id])last=id;
   desk.classList.toggle('typing',id==='typeText');
   el('typeText').setAttribute('aria-pressed',id==='typeText');
@@ -278,7 +281,12 @@ function sync(){
   else if(desk.scrollTop+desk.clientHeight>=desk.scrollHeight-2)lo=pages.length-1;
   current=lo;controls();
 }
-desk.onscroll=()=>{sync();scheduleDetail();recordPosition()};
+desk.onscroll=()=>{
+  if(selected&&!gesture){
+    const r=frame.getBoundingClientRect();
+    if(r.bottom<0||r.top>desk.clientHeight||r.right<0||r.left>desk.clientWidth)clearFrame();
+  }
+  sync();scheduleDetail();recordPosition()};
 function jump(i){
   if(!pages[i]||busy)return;
   endStroke();
@@ -651,12 +659,98 @@ const bar=document.createElement('section');
 bar.id='insertBar';bar.hidden=true;
 bar.innerHTML=`<span id="insertHint"></span>
 <div><input type="color" aria-label="Text color" value="#14253c">
-<label for="insertSize">Size</label><input type="range" id="insertSize" min="1" max="100">
+<section id="typeSize"><label for="fontSize">Text size</label>
+<input id="fontSize" type="number" min="6" max="72" step="1" value="16" aria-label="Text size in points"> pt</section>
+<label id="scaleLabel" for="insertSize">Size</label><input type="range" id="insertSize" min="2" max="100">
 <button id="discard">Cancel</button><button id="place">Place</button></div>`;
 viewer.append(bar);
-const field=document.createElement('textarea'),tint=bar.querySelector('input'),size=el('insertSize');
+const field=document.createElement('textarea'),tint=bar.querySelector('input'),size=el('insertSize'),fontSize=el('fontSize');
 field.id='inlineText';field.setAttribute('aria-label','Type on PDF');field.maxLength=4000;
+let defaultFont=16;
+try{
+  const n=Number(localStorage.getItem('ayb-text-size'));
+  if(Number.isInteger(n)&&n>=6&&n<=72)defaultFont=n;
+}catch{}
+function configureBar(mode){
+  const photo=mode==='photo',ready=mode==='ready';
+  tint.hidden=el('typeSize').hidden=photo;
+  size.hidden=el('scaleLabel').hidden=!photo;
+  el('place').hidden=ready;
+  el('place').textContent=photo?'Place':'Done';
+  bar.classList.toggle('editing',!photo);
+  bar.hidden=false;bar.classList.remove('above');
+  if(ready){
+    fontSize.value=defaultFont;
+    el('insertHint').textContent='Click the page to type. Size is remembered for new notes.';
+  }
+}
+function textSize(){return Number(fontSize.value)||draft?.font||defaultFont}
+fontSize.oninput=()=>{
+  if(!fontSize.value||!fontSize.validity.valid)return;
+  defaultFont=Number(fontSize.value);
+  try{localStorage.setItem('ayb-text-size',String(defaultFont))}catch{}
+  if(draft&&!draft.image){draft.font=defaultFont;updateDraft();queueText()}
+};
+fontSize.onblur=()=>{fontSize.value=draft?.font||defaultFont};
+fontSize.onkeydown=e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();e.stopPropagation();
+    (draft?field:desk).focus({preventScroll:true});
+  }
+};
+const actions=document.createElement('section');
+actions.id='objectActions';actions.hidden=true;
+actions.innerHTML=`<button id="editObject"></button>
+<label>W <input id="objW" aria-label="Width as percent of page" type="number" min="0.1" max="100" step="0.1">%</label>
+<label>H <input id="objH" aria-label="Height as percent of page" type="number" min="0.1" max="100" step="0.1">%</label>
+<button id="hideObject" aria-label="Deselect">×</button>`;
+viewer.append(actions);
+function showActions(page,mark){
+  actions.hidden=!!mark.text;
+  if(actions.hidden)return;
+  el('editObject').textContent=mark.card?'Edit form':'Replace image';
+  const b=bounds(mark);
+  el('objW').value=(100*b.w).toFixed(1);el('objH').value=(100*b.h).toFixed(1);
+  actions.classList.toggle('above',frame.getBoundingClientRect().bottom>innerHeight-actions.offsetHeight-35);
+}
+function fitCard(page,mark){
+  const [[a,b],[r,s],[u,v]]=mark.points,viewport=view(page);
+  const len=(x,y)=>Math.hypot((x-a)*viewport.width,(y-b)*viewport.height);
+  return {...mark,...renderCard(mark.card,len(u,v)/len(r,s))};
+}
+function applyObject(target,next){
+  const {page,mark}=target;
+  if(!pages.includes(page)||!page.marks.includes(mark)||busy)return;
+  if(next.card)next=fitCard(page,next);
+  replaceObject(page,mark,next);selectObject(page,next);
+}
+for(const id of ['objW','objH']){
+  const input=el(id);
+  input.onchange=()=>{
+    if(!selected)return;
+    const {page,mark}=selected,b=bounds(mark);
+    if(!input.value||!input.validity.valid){showActions(page,mark);return}
+    const w=id==='objW'?input.value/100:b.w,h=id==='objH'?input.value/100:b.h;
+    const x=Math.min(1-w,b.x),y=Math.min(1-h,b.y);
+    applyObject(selected,{...mark,points:mark.points.map(([a,c])=>[x+(a-b.x)*w/b.w,y+(c-b.y)*h/b.h])});
+  };
+  input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
+}
+el('hideObject').onclick=()=>clearFrame();
+const replacement=document.createElement('input');
+replacement.type='file';replacement.accept='image/png,image/jpeg,image/webp,image/gif';
+el('editObject').onclick=()=>{
+  if(!selected)return;
+  const target=selected;
+  if(target.mark.card){
+    notebook.open(target.mark.card,photo=>applyObject(target,{...target.mark,...photo}));
+  }else{
+    replacement.onchange=()=>{if(replacement.files.length)loadPhoto(replacement.files[0],target);replacement.value=''};
+    replacement.click();
+  }
+};
 const notebook=mistakeDialog(photo=>beginInsert(pages[current],photo));
+
 el('mistake').onclick=()=>{endStroke();popup(false);notebook.open()};
 const preview=new Image();
 preview.id='placement';preview.alt='Move preview';preview.draggable=false;
@@ -681,7 +775,7 @@ function objectAt(page,[x,y]){
   });
 }
 function clearFrame(){
-  selected=null;frame.remove();
+  selected=null;frame.remove();actions.hidden=true;
 }
 function showFrame(page,b,text=false){
   if(frame.parentNode!==page.node)page.node.append(frame);
@@ -690,7 +784,7 @@ function showFrame(page,b,text=false){
 }
 function selectObject(page,mark){
   selected={page,mark};current=page.index;controls();
-  showFrame(page,bounds(mark),!!mark.text);
+  showFrame(page,bounds(mark),!!mark.text);showActions(page,mark);
 }
 function redraw(page){
   if(page.ink)repaint(page.ink,page,geometry(page.ink));
@@ -754,11 +848,7 @@ function startGesture(e,page,mark,dir){
     }
     if(ev.type!=='pointerup'){selectObject(page,mark);redraw(page);return}
     if(moved){
-      if(next.card&&dir!=='move'){
-        const [[a,b],[r,s],[u,v]]=next.points,viewport=view(page);
-        const len=(x,y)=>Math.hypot((x-a)*viewport.width,(y-b)*viewport.height);
-        next={...next,...renderCard(next.card,len(u,v)/len(r,s))};
-      }
+      if(next.card&&dir!=='move')next=fitCard(page,next);
       replaceObject(page,mark,next);selectObject(page,next);return;
     }
     if(dir!=='move')return;
@@ -795,7 +885,7 @@ function textAxes(d){
 function textMark(d){
   renderText(d);
   const {toPage}=textAxes(d),{x,y,w,h}=d;
-  return {kind:'text',text:field.value,font:Number(size.value),color:tint.value,png:d.png,
+  return {kind:'text',text:field.value,font:textSize(),color:tint.value,png:d.png,
     points:[toPage(x,y),toPage(x+w,y),toPage(x,y+h)]};
 }
 let typingTimer;
@@ -831,7 +921,7 @@ function updateDraft(){
     positionDraft(d.x,d.y);
     return;
   }
-  const font=Number(size.value),axis=textAxes(d);
+  const font=textSize(),axis=textAxes(d);
   const node=d.page.node,scale=node.clientWidth/v.width;
   d.x=clamp(axis.x,0,Math.max(0,1-font/axis.width));
   d.y=clamp(axis.y,0,Math.max(0,1-font*1.3/axis.height));
@@ -847,7 +937,7 @@ function updateDraft(){
 }
 function renderText(d){
   const c=document.createElement('canvas'),ctx=c.getContext('2d');
-  const v=textAxes(d),font=Number(size.value),scale=80/font;
+  const v=textAxes(d),font=textSize(),scale=80/font;
   ctx.font='80px Arial';
   const lines=wrap(ctx,field.value,(1-d.x)*v.width*scale);
   const w=Math.ceil(Math.max(1,...lines.map(l=>ctx.measureText(l).width)))+3,h=lines.length*104;
@@ -865,11 +955,11 @@ function beginInsert(page,photo,text='',anchor,original){
   clearFrame();
   const turn=original?Math.round(Math.atan2(original.points[1][1]-y,original.points[1][0]-x)*2/Math.PI+4)%4:0;
   draft={page,original,turn,wasDirty:dirty,image:!!photo,x,y,anchorX:x,anchorY:y,...photo};
-  tint.hidden=!!photo;field.value=text;
-  size.min=photo?2:6;size.max=photo?100:72;size.value=photo?(photo.card?84:40):16;
-  if(original){tint.value=original.color;size.value=original.font;redraw(page)}
-  bar.classList.toggle('editing',!photo);
-  el('place').textContent=photo?'Place':'Done';
+  field.value=text;configureBar(photo?'photo':'text');
+  draft.font=original?.font||defaultFont;
+  fontSize.value=draft.font;
+  if(photo)size.value=photo.card?84:40;
+  if(original){tint.value=original.color;redraw(page)}
   if(photo){
     page.node.append(preview);preview.src=photo.png;
     el('insertHint').textContent='Drag to move · Pull a border handle to resize';
@@ -919,21 +1009,22 @@ function movePreview(e){
   if(e.clientY>innerHeight-bar.offsetHeight-24)bar.classList.add('above');
   else if(e.clientY<bar.offsetHeight+24)bar.classList.remove('above');
 }
-field.oninput=tint.oninput=size.oninput=()=>{updateDraft();queueText()};
+field.oninput=tint.oninput=size.oninput=()=>{if(draft){updateDraft();queueText()}};
 preview.onpointerdown=e=>startGesture(e,draft.page,null,'move');
 el('place').onclick=()=>finishInsert(true);
-el('discard').onclick=()=>finishInsert(false);
+el('discard').onclick=()=>draft?finishInsert(false):selectTool('hand',false);
 el('typeText').onclick=()=>{endStroke();selectTool(tool==='typeText'?'hand':'typeText',false)};
 el('picture').onclick=()=>picker.click();
 picker.onchange=()=>{if(picker.files.length)loadPhoto(picker.files[0]);picker.value=''};
-async function loadPhoto(file){
+async function loadPhoto(file,target){
   const page=pages[current];
   try{
     const bitmap=await createImageBitmap(file);
     const c=document.createElement('canvas'),scale=Math.min(1,4096/Math.max(bitmap.width,bitmap.height));
     c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));
     c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();
-    beginInsert(page,{png:c.toDataURL(),aspect:c.height/c.width});
+    if(target)applyObject(target,{...target.mark,png:c.toDataURL()});
+    else beginInsert(page,{png:c.toDataURL(),aspect:c.height/c.width});
   }catch{el('notice').textContent='Cannot open this image. Try PNG or JPEG.'}
 }
 document.addEventListener('paste',e=>{
@@ -946,6 +1037,11 @@ document.addEventListener('paste',e=>{
   }
 });
 
+desk.addEventListener('pointerdown',e=>{
+  if(gesture||frame.contains(e.target)||e.target===field||e.target===preview||e.target.classList.contains('ink'))return;
+  if(selected)clearFrame();
+  if(draft&&!draft.image)finishInsert(!!field.value.trim());
+});
 function bindInk(page,ink){
   const g=geometry(ink);
   ink.onpointerdown=e=>{
@@ -1020,6 +1116,7 @@ document.addEventListener('keydown',e=>{
   }
   if(viewer.hidden||busy||options.open||e.target===el('pageNo'))return;
   if(e.key==='Escape'){clearFrame();popup(false);if(tool==='typeText')selectTool('hand',false)}
+  if(e.target.closest('input,textarea,select'))return;
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
     e.preventDefault();historyMove(e.key.toLowerCase()==='z'&&!e.shiftKey);
   }

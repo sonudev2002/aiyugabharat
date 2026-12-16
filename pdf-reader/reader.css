@@ -181,3 +181,24 @@ footer,#status:not(:empty){margin-top:20px}
 #viewer:not(.right) #insertBar.editing{bottom:100px}
 #viewer:not(.right) #insertBar.editing.above{top:12px;bottom:auto}
 @media(max-width:440px){#insertBar{padding:8px;font-size:12px}#insertBar div{gap:3px}#viewer #insertBar button{padding:0 5px}#insertBar label{display:none}}
+
+#objectActions{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:100px;display:flex;align-items:center;gap:12px;background:#202937;color:#fff;padding:8px 10px;border-radius:13px;box-shadow:0 5px 24px #0004;font-size:14px;white-space:nowrap}
+#viewer.right #objectActions{bottom:14px;left:calc(50% - 28px)}
+#viewer #objectActions.above{bottom:auto;top:12px}
+#objectActions label,#typeSize{display:flex;gap:5px;align-items:center}
+#insertBar #typeSize label{display:inline}
+#viewer #objectActions button{width:auto;padding:0 10px;font-size:14px;background:#b6d6ff;color:#14253c}
+#viewer #objectActions #hideObject{background:transparent;color:white;font-size:22px;padding:0 5px}
+#objectActions input,#fontSize{border:1px solid #65768c;border-radius:6px;background:#131e2d;color:white;font:16px Arial;padding:5px;width:68px}
+#typeSize{margin-right:auto}
+#fontSize{width:58px}
+#insertBar.editing{width:min(385px,95vw)}
+@media(max-width:490px){
+ #objectActions{gap:5px;padding:6px;font-size:12px}
+ #viewer #objectActions button{font-size:12px;padding:0 6px}
+ #objectActions label{gap:2px}
+ #objectActions input{width:43px;appearance:textfield;font-size:13px;padding:5px 2px}
+ #objectActions input::-webkit-inner-spin-button{display:none}
+ #insertBar div{flex-wrap:wrap}
+ #viewer #objectActions{max-width:calc(100vw - 62px);flex-wrap:wrap;justify-content:center}
+}
