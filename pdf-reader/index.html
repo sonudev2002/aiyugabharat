@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#141f31"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
-<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=13"><script type="module" src="./reader.js?v=13"></script></head>
+<title>AYB PDF Reader</title><link rel="stylesheet" href="./reader.css?v=14"><script type="module" src="./reader.js?v=14"></script></head>
 <body>
 <main id="home">
 <nav><a href="https://aiyugabharat.com/#projects"><b>AB</b>Aiyuga Bharat</a><span>PDF Reader</span></nav>
@@ -67,16 +67,17 @@
 <button id="removeBlank" class="choice" hidden>Remove this added page</button>
 </dialog>
 <div id="dock" role="group" aria-label="Reader controls">
-<div class="tools" id="navigation">
-<button id="position" title="Move toolbar to bottom"></button><button id="close" title="Close PDF"></button><i></i>
-<button id="prev" title="Previous page"></button><input id="pageNo" type="number" min="1" aria-label="Page number"><span id="total"></span><button id="next" title="Next page"></button><i></i>
-<button id="minus" title="Zoom out"></button><button id="fit" title="Fit width"></button><button id="plus" title="Zoom in"></button>
-<button id="turn" title="Rotate 90°"></button></div>
-<div class="tools" id="drawing">
-<button id="hand" title="Pan"></button><button id="typeText" title="Type text"></button><section id="typeSize" title="Text size in points"><label for="fontSize">Size · pt</label><input type="number" id="fontSize" min="6" max="72" step="1" value="16" aria-label="Text size in points"></section><button id="pasteHere" title="Paste copied object on this page" hidden>Paste</button><button id="mistake"  title="Mistake form"></button><button id="picture" title="Insert image or paste with Ctrl+V"></button><button id="pen" title="Pen"></button><button id="marker" title="Highlighter"></button><button id="eraser" title="Eraser"></button>
-<button id="style" title="Size and color" aria-expanded="false"><span></span></button><i></i>
-<button id="undo" title="Undo"></button><button id="redo" title="Redo"></button>
-<button id="addPage" title="Add page" aria-haspopup="dialog"></button>
-<button id="save" title="Download PDF"></button></div>
+<div class="tools" id="navigation" role="group" aria-label="Page and view controls">
+<button id="position" title="Move toolbar to bottom"></button><button id="close" title="Close PDF"></button>
+<span class="sectionName">Page</span><button id="prev" title="Previous page"></button><button id="next" title="Next page"></button>
+<input id="pageNo" type="number" min="1" aria-label="Page number"><span id="total"></span>
+<span class="sectionName">View</span><button id="minus" title="Zoom out"></button><button id="plus" title="Zoom in"></button><button id="fit" title="Fit width"></button><button id="turn" title="Rotate 90°"></button>
+</div>
+<div class="tools" id="drawing" role="group" aria-label="Editing and file controls">
+<span class="sectionName">Insert</span><button id="hand" title="Pan and select"></button><button id="typeText" title="Type text"></button><section id="typeSize" title="Text size in points"><label for="fontSize">pt</label><input type="number" id="fontSize" min="6" max="72" step="1" value="16" aria-label="Text size in points"></section><button id="picture" title="Insert image or paste with Ctrl+V"></button><button id="mistake"  title="Mistake form"></button><button id="pasteHere" title="Paste copied object on this page" hidden>Paste</button>
+<span class="sectionName">Draw</span><button id="pen" title="Pen"></button><button id="marker" title="Highlighter"></button><button id="eraser" title="Eraser"></button><button id="style" title="Size and color" aria-expanded="false"><span></span></button>
+<span class="sectionName">History</span><button id="undo" title="Undo"></button><button id="redo" title="Redo"></button>
+<span class="sectionName">File</span><button id="addPage" title="Add page" aria-haspopup="dialog"></button><button id="save" title="Download PDF"></button>
+</div>
 </div>
 </div></body></html>

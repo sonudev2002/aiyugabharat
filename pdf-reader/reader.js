@@ -286,6 +286,7 @@ desk.onscroll=()=>{
     const r=frame.getBoundingClientRect();
     if(r.bottom<0||r.top>desk.clientHeight||r.right<0||r.left>desk.clientWidth)clearFrame();
   }
+  if(selected||editingText())positionEditor();
   sync();scheduleDetail();recordPosition()};
 function jump(i){
   if(!pages[i]||busy)return;
@@ -319,6 +320,7 @@ function layout(value,reset=false){
   el('plus').disabled=zoom>=8;
   for(const page of nearby){release(page);draw(page)}
   if(draft&&!draft.image)updateDraft();
+  if(selected)positionEditor();
   sync();recordPosition();
 }
 let resizeTimer;
@@ -707,12 +709,47 @@ actions.innerHTML=`<button id="editObject"></button>
 <label>W <input id="objW" aria-label="Width as percent of page" type="number" min="0.1" max="100" step="0.1">%</label>
 <label>H <input id="objH" aria-label="Height as percent of page" type="number" min="0.1" max="100" step="0.1">%</label>
 <button id="copyObject">Copy</button><button id="pasteObject">Paste</button><button id="deleteObject">Delete</button>
-<button id="hideObject"  aria-label="Deselect">×</button>`;
+<button id="hideObject"  aria-label="Close edit menu">Close</button>`;
 viewer.append(actions);
 actions.prepend(tint);
 tint.hidden=true;
+const pencil=document.createElement('button');
+pencil.id='editPencil';pencil.hidden=true;
+pencil.title='Edit selected item';
+pencil.setAttribute('aria-label',pencil.title);
+pencil.setAttribute('aria-controls','objectActions');
+pencil.setAttribute('aria-expanded','false');
+pencil.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1 1-5ZM14 6l4 4"/></svg>';
+viewer.append(pencil);
+function closeMenu(){
+  actions.hidden=true;
+  pencil.setAttribute('aria-expanded','false');
+}
+function positionEditor(){
+  if(!frame.isConnected||(!selected&&!editingText())||gesture){
+    pencil.hidden=true;closeMenu();return;
+  }
+  const r=frame.getBoundingClientRect(),v=desk.getBoundingClientRect();
+  const off=r.bottom<v.top||r.top>v.bottom||r.right<v.left||r.left>v.right;
+  pencil.hidden=off;
+  if(off){closeMenu();return}
+  const x=clamp(r.right-34,v.left+4,v.right-42);
+  const y=clamp(r.top>=v.top+45?r.top-42:r.bottom+12,v.top+4,v.bottom-40);
+  pencil.style.left=x+'px';pencil.style.top=y+'px';
+  if(actions.hidden)return;
+  const w=actions.offsetWidth,h=actions.offsetHeight;
+  actions.style.left=clamp(x+32-w,v.left+4,v.right-w-5)+'px';
+  actions.style.top=clamp(y+38+h<=v.bottom?y+38:y-h-5,v.top+4,v.bottom-h-5)+'px';
+}
+pencil.onclick=()=>{
+  if(!actions.hidden){closeMenu();return}
+  actions.hidden=false;pencil.setAttribute('aria-expanded','true');positionEditor();
+};
+document.addEventListener('pointerdown',e=>{
+  if(!actions.hidden&&!actions.contains(e.target)&&!pencil.contains(e.target))closeMenu();
+},true);
+
 function showActions(page,mark){
-  actions.hidden=false;
   const isText=!!mark.text||editingText();
   actions.classList.toggle('textMode',!!isText);
   tint.hidden=!isText;el('editObject').hidden=!!isText;
@@ -720,13 +757,13 @@ function showActions(page,mark){
   el('pasteObject').disabled=!copied;
   if(mark.text){fontSize.value=mark.font;tint.value=mark.color}
   if(isText){
-    actions.classList.toggle('above',frame.getBoundingClientRect().top>innerHeight*.58);
+    positionEditor();
     return;
   }
   el('editObject').textContent=mark.card?'Edit form':'Replace image';
   const b=bounds(mark);
   el('objW').value=(100*b.w).toFixed(1);el('objH').value=(100*b.h).toFixed(1);
-  actions.classList.toggle('above',frame.getBoundingClientRect().bottom>innerHeight-actions.offsetHeight-35);
+  positionEditor();
 }
 function fitCard(page,mark){
   const [[a,b],[r,s],[u,v]]=mark.points,viewport=view(page);
@@ -751,12 +788,12 @@ for(const id of ['objW','objH']){
   };
   input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
 }
-el('hideObject').onclick=()=>editingText()?finishInsert(!!field.value.trim()):clearFrame();
+el('hideObject').onclick=()=>{closeMenu();pencil.focus({preventScroll:true})};
 const replacement=document.createElement('input');
 replacement.type='file';replacement.accept='image/png,image/jpeg,image/webp,image/gif';
 el('editObject').onclick=()=>{
   if(!selected)return;
-  const target=selected;
+  const target=selected;closeMenu();
   if(target.mark.card){
     notebook.open(target.mark.card,photo=>applyObject(target,{...target.mark,...photo}));
   }else{
@@ -884,7 +921,7 @@ function dragText(e,dir){
     if(ev.pointerId!==e.pointerId)return;
     gesture=null;node.removeEventListener('pointermove',move);
     for(const t of ['pointerup','pointercancel','lostpointercapture'])node.removeEventListener(t,end);
-    field.focus({preventScroll:true});
+    positionEditor();field.focus({preventScroll:true});
   }
   node.addEventListener('pointermove',move);
   for(const t of ['pointerup','pointercancel','lostpointercapture'])node.addEventListener(t,end);
@@ -904,7 +941,7 @@ function objectAt(page,[x,y]){
   });
 }
 function clearFrame(){
-  selected=null;frame.remove();actions.hidden=true;
+  selected=null;frame.remove();pencil.hidden=true;closeMenu();
   if(!editingText()&&document.activeElement!==fontSize)fontSize.value=defaultFont;
 }
 function showFrame(page,b,text=false){
@@ -952,7 +989,7 @@ function startGesture(e,page,mark,dir){
   target.setPointerCapture(e.pointerId);
   const start=point(e,page.node),b=mark?bounds(mark):{...draft};
   let moved=false,next=mark;
-  gesture={page,mark};
+  gesture={page,mark};positionEditor();
   function move(ev){
     if(ev.pointerId!==e.pointerId)return;
     if(!moved&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3)return;
@@ -996,6 +1033,7 @@ function startGesture(e,page,mark,dir){
       if(next.card&&dir!=='move')next=fitCard(page,next);
       replaceObject(page,mark,next);selectObject(page,next);return;
     }
+    positionEditor();
     if(dir!=='move')return;
     if(mark.text){
       beginInsert(page,null,mark.text,mark.points[0],mark);
@@ -1272,6 +1310,7 @@ function endStroke(e){
 }
 document.addEventListener('keydown',e=>{
   if(gesture||notebook.dialog.open||e.isComposing)return;
+  if(!actions.hidden&&e.key==='Escape'){e.preventDefault();closeMenu();pencil.focus({preventScroll:true});return}
   if(!viewer.hidden&&!busy&&!options.open&&selected&&['Backspace','Delete'].includes(e.key)&&!e.target.closest('input,textarea,select')){
     e.preventDefault();deleteObject();return;
   }
