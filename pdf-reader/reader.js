@@ -37,6 +37,8 @@ const el=id=>document.getElementById(id);
 const viewer=el('viewer'),desk=el('desk'),stack=el('stack'),palette=el('palette');
 let pages=[],doc,current=0,busy=false,dirty=false,filename='',zoom=1,active=null,tool='hand',last='pen';
 const paths={
+ typeText:'M4 8V4h16v4M12 4v16M8 20h8',
+ picture:'M3 3h18v18H3ZM3 17l6-6 5 5 3-3 4 4M17 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  addPage:'M14 2H5v20h14V7l-5-5ZM14 2v6h5M8 14h8M12 10v8',
  position:'M3 4h18v16H3ZM3 15h18',
  close:'M5 5l14 14M19 5 5 19',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
@@ -126,7 +128,7 @@ function paint(ctx,stroke,g){
 function repaint(canvas,page,g){
   const ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,g.W,g.H);
-  for(const stroke of page.marks||[])paint(ctx,stroke,g);
+  for(const stroke of page.marks||[])stroke.png?paintInsert(ctx,stroke,g,page):paint(ctx,stroke,g);
 }
 function geometry(canvas){return {W:canvas.width,H:canvas.height,x:0,y:0,dw:canvas.width,dh:canvas.height}}
 function view(page,scale=1){
@@ -556,6 +558,7 @@ async function openPDF(file,recentId,create=false){
   }finally{busy=false;el('newPdf').disabled=el('open').disabled=false}
 }
 function closeReader(){
+  finishInsert(false);
   clearTimeout(positionTimer);session=null;indicator('');
   options.close();pageAnchor=null;
   observer.disconnect();nearby.clear();active=null;
@@ -603,9 +606,146 @@ function point(e,ink){
   const r=ink.getBoundingClientRect();
   return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
 }
+
+// The three corners are transformed by the same rotation and history code as ink.
+const decoded=new WeakMap();
+function paintInsert(ctx,mark,g,page){
+  let img=decoded.get(mark);
+  if(!img){
+    img=new Image();
+    decoded.set(mark,img);
+    img.onload=()=>{if(page.ink)repaint(page.ink,page,geometry(page.ink))};
+    img.src=mark.png;
+  }
+  if(!img.naturalWidth)return;
+  const [[x,y],[r,s],[u,v]]=mark.points;
+  ctx.save();
+  ctx.transform((r-x)*g.dw,(s-y)*g.dh,(u-x)*g.dw,(v-y)*g.dh,x*g.dw,y*g.dh);
+  ctx.drawImage(img,0,0,1,1);
+  ctx.restore();
+}
+const bar=document.createElement('section');
+bar.id='insertBar';bar.hidden=true;
+bar.innerHTML=`Drag the preview or tap the page to position it.
+<textarea rows="2" placeholder="Type your text…" aria-label="Text to place" maxlength="4000"></textarea>
+<div><input type="color" aria-label="Text color" value="#14253c">
+<label for="insertSize">Size</label><input type="range" id="insertSize" min="1" max="100">
+<button id="discard">Cancel</button><button id="place">Place</button></div>`;
+viewer.append(bar);
+const field=bar.querySelector('textarea'),tint=bar.querySelector('input'),size=el('insertSize');
+const preview=new Image();
+preview.id='placement';preview.alt='Move preview';preview.draggable=false;
+const picker=document.createElement('input');
+picker.type='file';picker.accept='image/png,image/jpeg,image/webp,image/gif';
+let draft;
+function positionDraft(x,y){
+  const d=draft;
+  d.x=Math.min(1-d.w,Math.max(0,x));
+  d.y=Math.min(1-d.h,Math.max(0,y));
+  Object.assign(preview.style,{left:d.x*100+'%',top:d.y*100+'%',width:d.w*100+'%',height:d.h*100+'%'});
+}
+function updateDraft(){
+  const d=draft,v=view(d.page);
+  let width;
+  if(d.image)width=size.value/100;
+  else{
+    const c=document.createElement('canvas'),ctx=c.getContext('2d');
+    const font=80;
+    ctx.font=font+'px Arial';
+    const lines=[];
+    const max=v.width*font/Number(size.value)-20;
+    for(const row of field.value.split('\n')){
+      let line='';
+      for(const ch of row){
+        if(line&&ctx.measureText(line+ch).width>max){lines.push(line);line=''}
+        line+=ch;
+      }
+      lines.push(line);
+    }
+    const w=Math.ceil(Math.max(1,...lines.map(l=>ctx.measureText(l).width)))+20,h=lines.length*104+12;
+    const scale=Math.min(1,4096/w,4096/h);
+    c.width=Math.ceil(w*scale);c.height=Math.ceil(h*scale);
+    ctx.scale(scale,scale);ctx.font=font+'px Arial';ctx.fillStyle=tint.value;
+    lines.forEach((line,i)=>ctx.fillText(line,10,82+i*104));
+    d.png=c.toDataURL();d.aspect=h/w;
+    width=w/font*Number(size.value)/v.width;
+    preview.src=d.png;
+  }
+  const ratio=d.aspect*v.width/v.height;
+  d.w=Math.min(1,width,1/ratio);d.h=d.w*ratio;
+  preview.hidden=el('place').disabled=!d.image&&!field.value.trim();
+  positionDraft(d.x,d.y);
+}
+function beginInsert(page,photo,text=''){
+  if(busy||draft||!pages.includes(page))return;
+  endStroke();popup(false);
+  const r=page.node.getBoundingClientRect(),b=desk.getBoundingClientRect();
+  draft={page,image:!!photo,x:Math.max(0,(b.left-r.left)/r.width)+.08,y:Math.max(0,(b.top-r.top)/r.height)+.08,...photo};
+  field.hidden=tint.hidden=!!photo;field.value=text;
+  size.min=photo?2:6;size.max=photo?100:72;size.value=photo?40:16;
+  page.node.append(preview);
+  if(photo)preview.src=photo.png;
+  bar.hidden=false;bar.classList.remove('above');
+  viewer.classList.add('placing');el('dock').inert=true;
+  updateDraft();
+  (photo?size:field).focus({preventScroll:true});
+}
+function finishInsert(place){
+  if(!draft)return;
+  const {page,x,y,w,h,png,image}=draft;
+  if(place&&!el('place').disabled){
+    page.marks.push({kind:image?'image':'text',png,points:[[x,y],[x+w,y],[x,y+h]]});
+    page.future=[];current=page.index;changed();controls();
+    if(page.ink)repaint(page.ink,page,geometry(page.ink));
+  }
+  draft=null;preview.remove();preview.removeAttribute('src');bar.hidden=true;
+  el('dock').inert=false;viewer.classList.remove('placing');field.value='';
+}
+function movePreview(e){
+  const [x,y]=point(e,draft.page.node);
+  positionDraft(x-draft.dx,y-draft.dy);
+  if(e.clientY>innerHeight-bar.offsetHeight-24)bar.classList.add('above');
+  else if(e.clientY<bar.offsetHeight+24)bar.classList.remove('above');
+}
+preview.onpointerdown=e=>{
+  preview.setPointerCapture(e.pointerId);
+  const [x,y]=point(e,draft.page.node);
+  draft.dx=x-draft.x;draft.dy=y-draft.y;
+};
+preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId))movePreview(e)};
+field.oninput=tint.oninput=size.oninput=updateDraft;
+el('place').onclick=()=>finishInsert(true);
+el('discard').onclick=()=>finishInsert(false);
+el('typeText').onclick=()=>beginInsert(pages[current]);
+el('picture').onclick=()=>picker.click();
+picker.onchange=()=>{if(picker.files.length)loadPhoto(picker.files[0]);picker.value=''};
+async function loadPhoto(file){
+  const page=pages[current];
+  try{
+    const bitmap=await createImageBitmap(file);
+    const c=document.createElement('canvas'),scale=Math.min(1,4096/Math.max(bitmap.width,bitmap.height));
+    c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));
+    c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();
+    beginInsert(page,{png:c.toDataURL(),aspect:c.height/c.width});
+  }catch{el('notice').textContent='Cannot open this image. Try PNG or JPEG.'}
+}
+document.addEventListener('paste',e=>{
+  if(viewer.hidden||busy||draft||options.open||e.target.closest('input,textarea,[contenteditable]'))return;
+  const file=Array.from(e.clipboardData.files).find(f=>f.type.startsWith('image/'));
+  const text=e.clipboardData.getData('text/plain');
+  if(file||text.trim()){
+    e.preventDefault();
+    if(file)loadPhoto(file);else beginInsert(pages[current],null,text);
+  }
+});
+
 function bindInk(page,ink){
   const g=geometry(ink);
   ink.onpointerdown=e=>{
+    if(draft){
+      draft.page=page;page.node.append(preview);updateDraft();
+      draft.dx=draft.dy=0;movePreview(e);return;
+    }
     if(busy||active||e.button!==0)return;
     popup(false);el('notice').textContent='';
     if(tool==='hand'&&e.pointerType==='touch')return;
@@ -640,6 +780,11 @@ function endStroke(e){
   if(!nearby.has(page))release(page);
 }
 document.addEventListener('keydown',e=>{
+  if(draft){
+    if(e.key==='Escape')finishInsert(false);
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))finishInsert(true);
+    return;
+  }
   if(viewer.hidden||busy||options.open||e.target===el('pageNo'))return;
   if(e.key==='Escape')popup(false);
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
@@ -656,7 +801,7 @@ async function annotatedPDF(){
   const edited=pages.filter(p=>!p.source||p.marks.length||p.rotation!==p.source.rotate);
   if(!edited.length)return originalFile;
   const {PDFDocument,degrees}=await import('./pdf-writer.js');
-  const {appendInk}=await import("./vector-ink.js?v=5");
+  const {appendInk}=await import("./vector-ink.js?v=6");
   const output=await PDFDocument.load(await originalFile.arrayBuffer(),{updateMetadata:false});
   const logo=edited.some(p=>!p.source)?await embedLogo(output):null;
   for(const p of edited){
@@ -665,7 +810,7 @@ async function annotatedPDF(){
     if(!p.source)watermark(page,logo);
     if(p.rotation!==(p.source?.rotate??0))page.setRotation(degrees(p.rotation));
     if(!p.marks.length)continue;
-    appendInk(page,p.marks,view(p),p.source?.view??[0,0,...p.size]);
+    await appendInk(page,p.marks,view(p),p.source?.view??[0,0,...p.size]);
   }
   return new Blob([await output.save({updateFieldAppearances:false})],{type:'application/pdf'});
 }
@@ -690,3 +835,4 @@ setup(async file=>{
   if(doc&&!(await leaveReader()))return;
   await openPDF(file);
 });
+

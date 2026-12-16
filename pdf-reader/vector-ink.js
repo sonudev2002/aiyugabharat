@@ -15,7 +15,7 @@ function subtract(a,b,r,box){
     pt(-r,k),pt(-k,r),pt(0,r)+' c h W* n'].join(' ');
 }
 
-export function appendInk(page,marks,viewport,[x0,y0,x1,y1]){
+export async function appendInk(page,marks,viewport,[x0,y0,x1,y1]){
   const ctx=page.doc.context;
   const w=x1-x0,h=y1-y0,box=numbers(x0,y0,w,h)+' re';
   const groups=[{lines:[],cuts:[]}];
@@ -31,6 +31,13 @@ export function appendInk(page,marks,viewport,[x0,y0,x1,y1]){
       continue;
     }
     if(group.cuts.length){group={lines:[],cuts:[]};groups.push(group)}
+    if(stroke.png){
+      const image=await page.doc.embedPng(stroke.png);
+      const name=page.node.newXObject('Insert',image.ref);
+      const [[x,y],[r,s],[u,v]]=pts;
+      group.lines.push('q',numbers(r-x,s-y,x-u,y-v,u,v)+' cm',name+' Do Q');
+      continue;
+    }
     const marker=stroke.kind==='marker';
     if(marker&&!alpha)alpha=page.node.newExtGState('AYB',ctx.obj({Type:'ExtGState',CA:.38}));
     const color=stroke.color.slice(1).match(/../g).map(c=>parseInt(c,16)/255);
@@ -54,3 +61,4 @@ export function appendInk(page,marks,viewport,[x0,y0,x1,y1]){
   ops.push('Q');
   page.node.addContentStream(ctx.register(ctx.flateStream(ops.join('\n')+'\n')));
 }
+
