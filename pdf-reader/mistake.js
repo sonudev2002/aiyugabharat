@@ -57,36 +57,46 @@ export function wrap(ctx,value,max){
   return lines;
 }
 
-function renderCard(card){
+export function renderCard(card,aspect){
   const c=document.createElement('canvas'),ctx=c.getContext('2d');
   const W=1800,ink='#142c48',teal='#007c75',rule='#b1ccd1';
   const rows=[
     [['Subject',card.subject,450],['Topic name',card.topic,550],['Mistake type',card.kind,450],['Date',card.date,350]],
     [['My mistake',card.mistake,900],['Root cause',card.cause,900]]
   ];
-  ctx.font='36px Arial';
-  const cells=rows.map(row=>row.map(([title,value,w])=>({title,w,lines:wrap(ctx,value,w-60)})));
-  const heights=cells.map(row=>88+46*Math.max(...row.map(cell=>cell.lines.length)));
-  const H=heights[0]+heights[1]+106;
+  // Keep the text and checkboxes square when a card changes shape.
+  const target=aspect?Math.round(W*aspect):0;
+  let k=1,cells,heights,minimum;
+  for(let pass=0;pass<5;pass++){
+    ctx.font=36*k+'px Arial';
+    cells=rows.map(row=>row.map(([title,value,w])=>({title,w,lines:wrap(ctx,value,w-60*k)})));
+    heights=cells.map(row=>(88+46*Math.max(...row.map(cell=>cell.lines.length)))*k);
+    minimum=heights[0]+heights[1]+106*k;
+    if(!target||minimum<=target||pass===4)break;
+    k=Math.max(.45,k*target/minimum);
+  }
+  const H=Math.max(minimum,target);
+  heights[1]+=H-minimum;
   const scale=Math.min(1,6000/H);
   c.width=Math.round(W*scale);c.height=Math.round(H*scale);
   ctx.scale(scale,scale);ctx.fillStyle='white';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#edf8f6';ctx.fillRect(0,H-106,W,106);
+  ctx.fillStyle='#edf8f6';ctx.fillRect(0,H-106*k,W,106*k);
   let y=0;
   cells.forEach((row,i)=>{
     let x=0;
     for(const {title,w,lines} of row){
       ctx.strokeStyle=rule;ctx.lineWidth=2;ctx.strokeRect(x,y,w,heights[i]);
-      ctx.font='bold 29px Arial';ctx.fillStyle=teal;ctx.fillText(title,x+30,y+44);
-      ctx.font='36px Arial';ctx.fillStyle=ink;
-      lines.forEach((line,j)=>ctx.fillText(line,x+30,y+97+j*46));
+      ctx.font='bold '+29*k+'px Arial';ctx.fillStyle=teal;ctx.fillText(title,x+30*k,y+44*k);
+      ctx.font=36*k+'px Arial';ctx.fillStyle=ink;
+      lines.forEach((line,j)=>ctx.fillText(line,x+30*k,y+(97+j*46)*k));
       x+=w;
     }
     y+=heights[i];
   });
+  ctx.save();ctx.translate(0,y);ctx.scale(k,k);y=0;
   ctx.font='bold 34px Arial';ctx.fillText('Revision',30,y+65);
   days.forEach((day,i)=>{
-    const x=330+300*i;
+    const x=(330+300*i)/k;
     ctx.strokeStyle=teal;ctx.lineWidth=4;ctx.strokeRect(x,y+32,42,42);
     if(card.checks[i]){
       ctx.fillStyle=teal;ctx.fillRect(x,y+32,42,42);
@@ -95,8 +105,8 @@ function renderCard(card){
     }
     ctx.fillStyle=ink;ctx.fillText(day,x+62,y+65);
   });
-  ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.strokeRect(0,0,W,H);
-  return {png:c.toDataURL(),aspect:H/W};
+  ctx.restore();ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.strokeRect(0,0,W,H);
+  return {png:c.toDataURL(),aspect:H/W,revisionHeight:106*k/H};
 }
 
 // Invert the stamp transform so revision targets follow zoom and quarter turns.
@@ -110,12 +120,12 @@ export function toggleRevision(marks,[x,y]){
     const X=((x-a)*(v-b)-(y-b)*(u-a))/det;
     const Y=((y-b)*(r-a)-(x-a)*(s-b))/det;
     if(X<0||X>1||Y<0||Y>1)continue;
-    if(!mark.card||(1-Y)*1800*mark.aspect>106)return false;
+    if(!mark.card||1-Y>(mark.revisionHeight??106/(1800*mark.aspect)))return false;
     const index=Math.floor((X*1800-270)/300);
     if(index<0||index>=days.length)return false;
     const card=structuredClone(mark.card);
     card.checks[index]=!card.checks[index];
-    marks[i]={...mark,card,...renderCard(card)};
+    marks[i]={...mark,card,...renderCard(card,mark.aspect)};
     return true;
   }
   return false;

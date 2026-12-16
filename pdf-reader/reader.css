@@ -169,3 +169,15 @@ footer,#status:not(:empty){margin-top:20px}
 @media(max-width:760px){#mistakeDialog .facts{grid-template-columns:repeat(2,minmax(0,1fr))}#mistakeDialog .revisions b{width:100%}#mistakeDialog .revisions{gap:8px;padding:14px}}
 @media(max-width:510px){#mistakeDialog .notes{grid-template-columns:1fr}#mistakeDialog .facts,#mistakeDialog .notes{padding:12px;gap:10px}#mistakeDialog footer button{width:100%}#mistakeDialog textarea{height:78px}}
 @media(max-width:510px){#viewer:not(.right) #drawing button{width:min(36px,7.65vw)}}
+
+#objectFrame{position:absolute;z-index:4;pointer-events:none;outline:1.5px solid #1767c9;touch-action:none}
+#objectFrame i{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:auto;touch-action:none}
+#objectFrame i::before{content:"";width:10px;height:10px;box-sizing:border-box;border:2px solid #1767c9;border-radius:3px;background:white;box-shadow:0 1px 3px #14335e55}
+#objectFrame i:hover::before,#objectFrame i:active::before{background:#1767c9;border-color:white}
+#objectFrame i[data-dir="move"]{top:0;left:50%;background:#1767c9;border-radius:6px;cursor:move;color:white;font:18px Arial}
+#objectFrame i[data-dir="move"]::before{content:"✥";background:none;border:none;width:auto;height:auto;box-shadow:none}
+#inlineText{transform-origin:top left}
+#viewer.right #insertBar{left:calc(50% - 26px);width:min(440px,100vw - 72px)}
+#viewer:not(.right) #insertBar.editing{bottom:100px}
+#viewer:not(.right) #insertBar.editing.above{top:12px;bottom:auto}
+@media(max-width:440px){#insertBar{padding:8px;font-size:12px}#insertBar div{gap:3px}#viewer #insertBar button{padding:0 5px}#insertBar label{display:none}}
