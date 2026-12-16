@@ -202,3 +202,27 @@ footer,#status:not(:empty){margin-top:20px}
  #insertBar div{flex-wrap:wrap}
  #viewer #objectActions{max-width:calc(100vw - 62px);flex-wrap:wrap;justify-content:center}
 }
+#viewer #typeSize{flex:none;margin:0;display:flex;gap:2px;align-items:center;color:#c6dafa;font-size:11px;line-height:1.15}
+#viewer.right #typeSize{flex-direction:column}
+#viewer #fontSize{width:47px;text-align:center;padding:4px 0;font-size:14px}
+#viewer #typeSize label{cursor:text;white-space:nowrap}
+#viewer #pasteHere{font-size:11px}
+#viewer #objectActions{max-width:calc(100vw - 72px);flex-wrap:wrap;justify-content:center;gap:7px}
+#viewer #objectActions #deleteObject{background:#56323b;color:#ffdade}
+#viewer #objectActions #copyObject,#viewer #objectActions #pasteObject{background:#374f72;color:#eef6ff}
+#objectActions input[type=color]{width:32px;height:30px;padding:2px}
+#objectActions.textMode label{display:none}
+#objectFrame i[data-dir="move"]{top:-11px}
+#objectFrame.textBox{outline:1px dashed #2378cc}
+#inlineText{outline:none}
+#viewer #drawing{flex-shrink:0}
+@media(max-width:790px){
+ #viewer:not(.right) #drawing{flex-wrap:wrap;max-width:100vw}
+ #viewer:not(.right) #objectActions{bottom:145px}
+ #viewer:not(.right) #objectActions.above{bottom:auto}
+}
+@media(max-width:700px){
+ #viewer #objectActions{width:max-content;gap:5px}
+ #viewer #objectActions button{padding:0 6px;font-size:13px}
+ #viewer.right .tools button{height:clamp(27px,4.35dvh,38px)}
+}

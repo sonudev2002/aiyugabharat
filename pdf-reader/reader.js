@@ -266,7 +266,7 @@ function controls(){
   if(document.activeElement!==el('pageNo'))el('pageNo').value=current+1;
   el('prev').disabled=current===0;
   el('next').disabled=current===pages.length-1;
-  el('undo').disabled=!page.marks.length;
+  el('undo').disabled=!page.marks.length&&!page.edits?.length;
   el('redo').disabled=!page.future.length&&!page.redos?.length;
 }
 function sync(){
@@ -623,8 +623,14 @@ function historyMove(back){
   const stack=back?edits:redos,other=back?redos:edits;
   if(stack.at(-1)?.depth===p.marks.length){
     const entry=stack.pop();
-    other.push({...entry,mark:p.marks[entry.index]});
-    p.marks[entry.index]=entry.mark;
+    if(entry.deleted){
+      if(back)p.marks.splice(entry.index,0,entry.mark);
+      else p.marks.splice(entry.index,1);
+      other.push({...entry,depth:p.marks.length});
+    }else{
+      other.push({...entry,mark:p.marks[entry.index]});
+      p.marks[entry.index]=entry.mark;
+    }
   }else if(a.length)b.push(a.pop());
   else return;
   changed();
@@ -659,8 +665,6 @@ const bar=document.createElement('section');
 bar.id='insertBar';bar.hidden=true;
 bar.innerHTML=`<span id="insertHint"></span>
 <div><input type="color" aria-label="Text color" value="#14253c">
-<section id="typeSize"><label for="fontSize">Text size</label>
-<input id="fontSize" type="number" min="6" max="72" step="1" value="16" aria-label="Text size in points"> pt</section>
 <label id="scaleLabel" for="insertSize">Size</label><input type="range" id="insertSize" min="2" max="100">
 <button id="discard">Cancel</button><button id="place">Place</button></div>`;
 viewer.append(bar);
@@ -671,25 +675,24 @@ try{
   const n=Number(localStorage.getItem('ayb-text-size'));
   if(Number.isInteger(n)&&n>=6&&n<=72)defaultFont=n;
 }catch{}
+fontSize.value=defaultFont;
 function configureBar(mode){
-  const photo=mode==='photo',ready=mode==='ready';
-  tint.hidden=el('typeSize').hidden=photo;
-  size.hidden=el('scaleLabel').hidden=!photo;
-  el('place').hidden=ready;
-  el('place').textContent=photo?'Place':'Done';
-  bar.classList.toggle('editing',!photo);
-  bar.hidden=false;bar.classList.remove('above');
-  if(ready){
-    fontSize.value=defaultFont;
-    el('insertHint').textContent='Click the page to type. Size is remembered for new notes.';
-  }
+  const photo=mode==='photo';
+  tint.hidden=photo;
+  bar.hidden=!photo;bar.classList.remove('above');
+  if(mode==='ready')fontSize.value=defaultFont;
 }
-function textSize(){return Number(fontSize.value)||draft?.font||defaultFont}
+function textSize(){return draft?.font||defaultFont}
 fontSize.oninput=()=>{
   if(!fontSize.value||!fontSize.validity.valid)return;
   defaultFont=Number(fontSize.value);
   try{localStorage.setItem('ayb-text-size',String(defaultFont))}catch{}
-  if(draft&&!draft.image){draft.font=defaultFont;updateDraft();queueText()}
+  if(selected?.mark.text){
+    const {page,mark}=selected;
+    beginInsert(page,null,mark.text,mark.points[0],mark);
+    fontSize.value=defaultFont;fontSize.focus({preventScroll:true});
+  }
+  if(editingText()){draft.font=defaultFont;updateDraft();queueText()}
 };
 fontSize.onblur=()=>{fontSize.value=draft?.font||defaultFont};
 fontSize.onkeydown=e=>{
@@ -703,11 +706,23 @@ actions.id='objectActions';actions.hidden=true;
 actions.innerHTML=`<button id="editObject"></button>
 <label>W <input id="objW" aria-label="Width as percent of page" type="number" min="0.1" max="100" step="0.1">%</label>
 <label>H <input id="objH" aria-label="Height as percent of page" type="number" min="0.1" max="100" step="0.1">%</label>
-<button id="hideObject" aria-label="Deselect">×</button>`;
+<button id="copyObject">Copy</button><button id="pasteObject">Paste</button><button id="deleteObject">Delete</button>
+<button id="hideObject"  aria-label="Deselect">×</button>`;
 viewer.append(actions);
+actions.prepend(tint);
+tint.hidden=true;
 function showActions(page,mark){
-  actions.hidden=!!mark.text;
-  if(actions.hidden)return;
+  actions.hidden=false;
+  const isText=!!mark.text||editingText();
+  actions.classList.toggle('textMode',!!isText);
+  tint.hidden=!isText;el('editObject').hidden=!!isText;
+  el('copyObject').disabled=!!editingText()&&el('place').disabled;
+  el('pasteObject').disabled=!copied;
+  if(mark.text){fontSize.value=mark.font;tint.value=mark.color}
+  if(isText){
+    actions.classList.toggle('above',frame.getBoundingClientRect().top>innerHeight*.58);
+    return;
+  }
   el('editObject').textContent=mark.card?'Edit form':'Replace image';
   const b=bounds(mark);
   el('objW').value=(100*b.w).toFixed(1);el('objH').value=(100*b.h).toFixed(1);
@@ -736,7 +751,7 @@ for(const id of ['objW','objH']){
   };
   input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
 }
-el('hideObject').onclick=()=>clearFrame();
+el('hideObject').onclick=()=>editingText()?finishInsert(!!field.value.trim()):clearFrame();
 const replacement=document.createElement('input');
 replacement.type='file';replacement.accept='image/png,image/jpeg,image/webp,image/gif';
 el('editObject').onclick=()=>{
@@ -761,6 +776,120 @@ let draft;
 const frame=document.createElement('div');
 frame.id='objectFrame';
 let selected=null,gesture=null;
+// Keep an editable copy in this tab. The clipboard carries only a reference
+// plus ordinary text, never executable or trusted object data from elsewhere.
+let copied=null;
+const objectType='application/x-ayb-reader-object';
+function editingText(){return draft&&!draft.image}
+function copyObject(event){
+  const entry=editingText()?(!el('place').disabled&&{page:draft.page,mark:textMark(draft)}):selected;
+  if(!entry)return;
+  const {page,mark}=entry,v=view(page);
+  copied={mark:structuredClone(mark),id:crypto.randomUUID(),width:v.width,height:v.height};
+  if(event){
+    event.preventDefault();
+    event.clipboardData.setData('text/plain',mark.text||(mark.card?
+      [mark.card.subject,mark.card.topic,mark.card.kind,mark.card.date,mark.card.mistake,mark.card.cause].join('\n'):'PDF image'));
+    event.clipboardData.setData(objectType,copied.id);
+  }
+  el('pasteObject').disabled=false;el('pasteHere').hidden=false;
+  indicator('Copied · Paste on any page',true);
+}
+function pasteObject(){
+  if(!copied||busy||gesture||draft?.image||notebook.dialog.open||options.open)return;
+  if(editingText())finishInsert(!!field.value.trim());
+  if(draft)return;
+  const page=pages[current],v=view(page),mark=structuredClone(copied.mark);
+  const b=bounds(mark),r=page.node.getBoundingClientRect(),viewport=desk.getBoundingClientRect();
+  const k=Math.min(1,v.width/(b.w*copied.width),v.height/(b.h*copied.height));
+  const sx=k*copied.width/v.width,sy=k*copied.height/v.height;
+  const base=selected?.page===page?bounds(selected.mark):b;
+  function offset(pos,extent,start,px){
+    const max=Math.max(0,1-extent);
+    const candidate=pos+18/px;
+    if(candidate>max||candidate<start)return clamp(Math.max(start,0)+12/px,0,max);
+    return candidate;
+  }
+  const x=offset(base.x,b.w*sx,(viewport.left-r.left)/r.width,r.width);
+  const y=offset(base.y,b.h*sy,(viewport.top-r.top)/r.height,r.height);
+  mark.points=mark.points.map(([a,c])=>[x+(a-b.x)*sx,y+(c-b.y)*sy]);
+  if(mark.text){
+    const vertical=mark.points[1][0]===mark.points[0][0];
+    mark.boxWidth=Math.min(1,(mark.boxWidth|| (vertical?b.h:b.w))*(vertical?sy:sx));
+  }
+  selectTool('hand',false);clearFrame();
+  page.marks.push(mark);page.future=[];page.redos=[];changed();redraw(page);
+  selectObject(page,mark);desk.focus({preventScroll:true});
+}
+function deleteObject(){
+  if(gesture||busy)return;
+  let entry=selected;
+  if(editingText()){
+    entry=draft.original?{page:draft.page,mark:draft.original}:null;
+    if(!entry&&field.value.trim()&&!el('place').disabled){
+      const page=draft.page;finishInsert(true);entry={page,mark:page.marks.at(-1)};
+    }else{draft.modified=false;finishInsert(false)}
+  }
+  if(entry)removeMark(entry);
+}
+function removeMark(entry){
+  const {page,mark}=entry,index=page.marks.indexOf(mark);
+  if(index<0)return;
+  rememberEdit(page,mark);
+  const edit=page.edits.at(-1);
+  edit.deleted=true;edit.depth--;
+  page.marks.splice(index,1);current=page.index;
+  clearFrame();changed();redraw(page);controls();desk.focus({preventScroll:true});
+}
+el('copyObject').onclick=()=>copyObject();
+el('pasteObject').onclick=el('pasteHere').onclick=pasteObject;
+el('deleteObject').onclick=deleteObject;
+document.addEventListener('copy',e=>{
+  if(viewer.hidden||busy||notebook.dialog.open||options.open)return;
+  if(e.target===field){
+    if(field.selectionStart!==field.selectionEnd)return;
+  }else if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+  if(selected||editingText())copyObject(e);
+});
+
+// Work in text-local coordinates so width stays parallel to the baseline.
+function dragText(e,dir){
+  if(gesture||busy||e.button!==0)return;
+  e.preventDefault();e.stopPropagation();
+  if(selected?.mark.text){
+    const {page,mark}=selected;
+    beginInsert(page,null,mark.text,mark.points[0],mark);
+  }
+  if(!editingText())return;
+  const d=draft,node=d.page.node,axis=textAxes(d),start=point(e,node);
+  const x=d.x,y=d.y,w=d.lineWidth,turn=d.turn;
+  const min=Math.min(w,Math.max(2*textSize()/axis.width,48/(turn%2?node.clientHeight:node.clientWidth)));
+  const height=field.offsetHeight/(turn%2?node.clientWidth:node.clientHeight);
+  const left=['w','n','e','s'][turn];
+  gesture={page:d.page};node.setPointerCapture(e.pointerId);
+  function move(ev){
+    if(ev.pointerId!==e.pointerId)return;
+    const p=point(ev,node),a=p[0]-start[0],b=p[1]-start[1];
+    const [dx,dy]=[[a,b],[b,-a],[-a,-b],[-b,a]][turn];
+    let u=x,v=y;
+    if(dir==='move'){
+      u=clamp(x+dx,0,1-w);v=clamp(y+dy,0,Math.max(0,1-height));
+    }else if(dir===left){
+      u=clamp(x+dx,0,x+w-min);d.boxWidth=x+w-u;
+    }else d.boxWidth=clamp(w+dx,min,1-x);
+    [d.anchorX,d.anchorY]=axis.toPage(u,v);
+    updateDraft();queueText();
+  }
+  function end(ev){
+    if(ev.pointerId!==e.pointerId)return;
+    gesture=null;node.removeEventListener('pointermove',move);
+    for(const t of ['pointerup','pointercancel','lostpointercapture'])node.removeEventListener(t,end);
+    field.focus({preventScroll:true});
+  }
+  node.addEventListener('pointermove',move);
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])node.addEventListener(t,end);
+}
+
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
 function bounds(mark){
   const xs=mark.points.map(p=>p[0]),ys=mark.points.map(p=>p[1]);
@@ -776,15 +905,31 @@ function objectAt(page,[x,y]){
 }
 function clearFrame(){
   selected=null;frame.remove();actions.hidden=true;
+  if(!editingText()&&document.activeElement!==fontSize)fontSize.value=defaultFont;
 }
 function showFrame(page,b,text=false){
   if(frame.parentNode!==page.node)page.node.append(frame);
   Object.assign(frame.style,{left:b.x*100+'%',top:b.y*100+'%',width:b.w*100+'%',height:b.h*100+'%'});
-  for(const grip of frame.children)grip.hidden=(grip.dataset.dir==='move')!==text;
+  frame.classList.toggle('textBox',text);
+  const vertical=draft?draft.turn%2:selected?.mark.points[0][0]===selected?.mark.points[1][0];
+  for(const grip of frame.children){
+    const dir=grip.dataset.dir;
+    grip.hidden=text?!['move',...(vertical?['n','s']:['w','e'])].includes(dir):dir==='move';
+    if(dir==='move'){
+      grip.style.left=vertical?(b.x*page.node.clientWidth>18?'-13px':'calc(100% + 13px)'):'50%';
+      grip.style.top=vertical?'50%':(b.y*page.node.clientHeight>18?'-13px':'calc(100% + 13px)');
+    }
+  }
 }
 function selectObject(page,mark){
   selected={page,mark};current=page.index;controls();
-  showFrame(page,bounds(mark),!!mark.text);showActions(page,mark);
+  const b=bounds(mark);
+  if(mark.text&&mark.boxWidth){
+    const [[x,y],[u,v]]=mark.points;
+    if(x===u){b.h=Math.min(mark.boxWidth,v>y?1-y:y);b.y=v>y?y:y-b.h}
+    else{b.w=Math.min(mark.boxWidth,u>x?1-x:x);b.x=u>x?x:x-b.w}
+  }
+  showFrame(page,b,!!mark.text);showActions(page,mark);
 }
 function redraw(page){
   if(page.ink)repaint(page.ink,page,geometry(page.ink));
@@ -870,7 +1015,7 @@ for(const dir of ['nw','n','ne','w','e','sw','s','se','move']){
   grip.title=dir==='move'?'Move text':'Drag to resize';
   if(dir!=='move')Object.assign(grip.style,{left:dir.includes('w')?'0':dir.includes('e')?'100%':'50%',
     top:dir.includes('n')?'0':dir.includes('s')?'100%':'50%',cursor:dir+'-resize'});
-  grip.onpointerdown=e=>startGesture(e,selected?.page||draft.page,selected?.mark,dir);
+  grip.onpointerdown=e=>editingText()||selected?.mark.text?dragText(e,dir):startGesture(e,selected?.page||draft.page,selected?.mark,dir);
   frame.append(grip);
 }
 
@@ -885,23 +1030,24 @@ function textAxes(d){
 function textMark(d){
   renderText(d);
   const {toPage}=textAxes(d),{x,y,w,h}=d;
-  return {kind:'text',text:field.value,font:textSize(),color:tint.value,png:d.png,
+  return {kind:'text',boxWidth:d.lineWidth,text:field.value,font:textSize(),color:tint.value,png:d.png,
     points:[toPage(x,y),toPage(x+w,y),toPage(x,y+h)]};
 }
 let typingTimer;
 function queueText(){
-  if(!draft||draft.image||el('place').disabled)return;
+  if(!draft||draft.image||(field.value.trim()&&el('place').disabled))return;
   draft.modified=true;
   dirty=true;clearTimeout(typingTimer);
   typingTimer=setTimeout(saveTyping,300);
 }
 function saveTyping(){
   clearTimeout(typingTimer);
-  if(!draft||draft.image||!draft.modified||el('place').disabled)return;
-  draft.snapshot=textMark(draft);changed();
+  if(!draft||draft.image||!draft.modified||(field.value.trim()&&el('place').disabled))return;
+  draft.snapshot=field.value.trim()?textMark(draft):null;changed();
 }
 function savedMarks(p){
-  if(!draft?.snapshot||draft.page!==p)return p.marks;
+  if(!draft||draft.page!==p||draft.snapshot===undefined)return p.marks;
+  if(!draft.snapshot)return p.marks.filter(m=>m!==draft.original);
   return draft.original?p.marks.map(m=>m===draft.original?draft.snapshot:m):[...p.marks,draft.snapshot];
 }
 
@@ -926,20 +1072,23 @@ function updateDraft(){
   d.x=clamp(axis.x,0,Math.max(0,1-font/axis.width));
   d.y=clamp(axis.y,0,Math.max(0,1-font*1.3/axis.height));
   const [left,top]=axis.toPage(d.x,d.y);
-  Object.assign(field.style,{left:left*100+'%',top:top*100+'%',width:(1-d.x)*axis.width*scale+'px',
+  d.lineWidth=Math.min(1-d.x,Math.max(font/axis.width,d.boxWidth||.48));
+  Object.assign(field.style,{left:left*100+'%',top:top*100+'%',width:d.lineWidth*axis.width*scale+'px',
     transform:'rotate('+d.turn*90+'deg)',color:tint.value,fontSize:font*scale+'px',height:'1px'});
   const available=Math.ceil((1-d.y)*axis.height*scale);
   field.style.height=Math.min(field.scrollHeight+2,available)+'px';
   const overflow=field.scrollHeight>available+1;
   el('place').disabled=overflow||!field.value.trim();
-  el('insertHint').textContent=overflow?'Text extends past the page. Reduce the size or shorten it.':'Click away to finish · Use the hand tool to drag or edit';
-  bar.classList.toggle('above',field.getBoundingClientRect().top>innerHeight*.55);
+  el('notice').textContent=overflow?'Text extends past the page. Widen the box or reduce the font size.':'';
+  const h=field.offsetHeight/(axis.height*scale);
+  showFrame(d.page,bounds({points:[[left,top],axis.toPage(d.x+d.lineWidth,d.y),axis.toPage(d.x,d.y+h)]}),true);
+  showActions(d.page,{});
 }
 function renderText(d){
   const c=document.createElement('canvas'),ctx=c.getContext('2d');
   const v=textAxes(d),font=textSize(),scale=80/font;
   ctx.font='80px Arial';
-  const lines=wrap(ctx,field.value,(1-d.x)*v.width*scale);
+  const lines=wrap(ctx,field.value,d.lineWidth*v.width*scale);
   const w=Math.ceil(Math.max(1,...lines.map(l=>ctx.measureText(l).width)))+3,h=lines.length*104;
   const k=Math.min(1,4096/w,4096/h);
   c.width=Math.ceil(w*k);c.height=Math.ceil(h*k);
@@ -957,6 +1106,7 @@ function beginInsert(page,photo,text='',anchor,original){
   draft={page,original,turn,wasDirty:dirty,image:!!photo,x,y,anchorX:x,anchorY:y,...photo};
   field.value=text;configureBar(photo?'photo':'text');
   draft.font=original?.font||defaultFont;
+  draft.boxWidth=original?.boxWidth||(original?Math.max(.48,turn%2?bounds(original).h:bounds(original).w):.48);
   fontSize.value=draft.font;
   if(photo)size.value=photo.card?84:40;
   if(original){tint.value=original.color;redraw(page)}
@@ -964,7 +1114,7 @@ function beginInsert(page,photo,text='',anchor,original){
     page.node.append(preview);preview.src=photo.png;
     el('insertHint').textContent='Drag to move · Pull a border handle to resize';
   }else page.node.append(field);
-  bar.hidden=false;bar.classList.remove('above');
+  bar.hidden=!photo;bar.classList.remove('above');
   viewer.classList.add('placing');el('dock').inert=!!photo;
   updateDraft();
   (photo?size:field).focus({preventScroll:true});
@@ -978,12 +1128,14 @@ function finishInsert(place){
   if(place&&el('place').disabled)return;
   clearTimeout(typingTimer);
   const {page,x,y,w,h,png,image,card,aspect,original,modified,wasDirty,snapshot}=draft;
+  const erased=original&&modified&&!field.value.trim();
   const next=place?(image?{kind:card?'mistake':'image',...(card?{card,aspect,revisionHeight:draft.revisionHeight}:{}),png,
     points:[[x,y],[x+w,y],[x,y+h]]}:textMark(draft)):null;
   if(place&&card)notebook.reset();
   clearFrame();field.remove();draft=null;preview.remove();preview.removeAttribute('src');bar.hidden=true;
   el('dock').inert=false;viewer.classList.remove('placing');field.value='';
-  selectTool('hand',false);
+  el('notice').textContent='';fontSize.value=defaultFont;selectTool('hand',false);
+  if(erased){removeMark({page,mark:original});return}
   if(next){
     if(original){
       if(modified)replaceObject(page,original,next);else redraw(page);
@@ -991,12 +1143,13 @@ function finishInsert(place){
       page.marks.push(next);page.future=[];page.redos=[];current=page.index;changed();controls();redraw(page);
     }
   }else{
-    if(snapshot)changed();else if(modified)dirty=wasDirty;
+    if(snapshot!==undefined)changed();else if(modified)dirty=wasDirty;
     redraw(page);
   }
 }
 function commitOnTool(e){
-  clearFrame();
+  if(e.target.closest('#typeSize,#pasteHere'))return;
+  if(!draft)clearFrame();
   if(draft&&!draft.image){
     if(field.value.trim()&&el('place').disabled){e.preventDefault();e.stopPropagation();return}
     finishInsert(!!field.value.trim());
@@ -1009,7 +1162,13 @@ function movePreview(e){
   if(e.clientY>innerHeight-bar.offsetHeight-24)bar.classList.add('above');
   else if(e.clientY<bar.offsetHeight+24)bar.classList.remove('above');
 }
-field.oninput=tint.oninput=size.oninput=()=>{if(draft){updateDraft();queueText()}};
+field.oninput=tint.oninput=size.oninput=()=>{
+  if(!draft&&selected?.mark.text){
+    const {page,mark}=selected,color=tint.value;
+    beginInsert(page,null,mark.text,mark.points[0],mark);tint.value=color;
+  }
+  if(draft){updateDraft();queueText()}
+};
 preview.onpointerdown=e=>startGesture(e,draft.page,null,'move');
 el('place').onclick=()=>finishInsert(true);
 el('discard').onclick=()=>draft?finishInsert(false):selectTool('hand',false);
@@ -1028,6 +1187,10 @@ async function loadPhoto(file,target){
   }catch{el('notice').textContent='Cannot open this image. Try PNG or JPEG.'}
 }
 document.addEventListener('paste',e=>{
+  if(!viewer.hidden&&copied&&e.clipboardData.getData(objectType)===copied.id&&
+    !notebook.dialog.open&&!options.open&&(e.target===field||!e.target.closest('input,textarea,[contenteditable]'))){
+    e.preventDefault();pasteObject();return;
+  }
   if(viewer.hidden||busy||draft||notebook.dialog.open||options.open||e.target.closest('input,textarea,[contenteditable]'))return;
   const file=Array.from(e.clipboardData.files).find(f=>f.type.startsWith('image/'));
   const text=e.clipboardData.getData('text/plain');
@@ -1046,7 +1209,7 @@ function bindInk(page,ink){
   const g=geometry(ink);
   ink.onpointerdown=e=>{
     if(gesture||busy||active||e.button!==0)return;
-    clearFrame();
+    if(!draft)clearFrame();
     if(draft&&!draft.image){
       e.preventDefault();
       if(!field.value.trim())finishInsert(false);
@@ -1109,8 +1272,11 @@ function endStroke(e){
 }
 document.addEventListener('keydown',e=>{
   if(gesture||notebook.dialog.open||e.isComposing)return;
+  if(!viewer.hidden&&!busy&&!options.open&&selected&&['Backspace','Delete'].includes(e.key)&&!e.target.closest('input,textarea,select')){
+    e.preventDefault();deleteObject();return;
+  }
   if(draft){
-    if(e.key==='Escape')finishInsert(false);
+    if(e.key==='Escape')finishInsert(!draft.image&&!!field.value.trim());
     if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();finishInsert(true)}
     return;
   }
