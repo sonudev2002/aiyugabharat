@@ -210,25 +210,30 @@ footer,#status:not(:empty){margin-top:20px}
 #viewer #pasteHere{font-size:12px}
 #viewer #dock{background:#202936}
 #dock .sectionName{display:none}
+#viewer.right{--rail:64px}
 #viewer.right #dock{
-  --rail:88px;--cell:clamp(30px,5.1dvh,40px);
+  --cell:clamp(30px,5.1dvh,40px);
   width:calc(var(--rail) + env(safe-area-inset-right));padding:6px env(safe-area-inset-right) 6px 0;
   gap:8px;scrollbar-width:none;justify-content:flex-start;
 }
 #viewer.right #dock .tools{
- display:grid;grid-template-columns:repeat(2,1fr);align-items:center;justify-items:center;
- width:calc(var(--rail) - 10px);gap:2px;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;justify-items:center;
+ width:calc(var(--rail) - 5px);gap:1px;
 }
 #viewer.right #dock .tools button{width:100%;height:var(--cell);font-size:13px}
 #viewer.right #dock .tools button[aria-pressed=true]{background:#305889;color:white}
-#viewer.right #dock .sectionName{display:block;grid-column:1/-1;width:100%;padding:6px 0 2px;border-top:1px solid #ffffff26;text-align:center;font:600 10px/1.25 Arial;letter-spacing:1px;text-transform:uppercase;color:#aac0db}
-#viewer.right #dock #pageNo{width:100%;padding:4px 0}
-#viewer.right #dock #total{font-size:12px;letter-spacing:-.3px}
+#viewer.right #dock .sectionName{display:block;grid-column:1/-1;width:100%;padding:6px 0 2px;border-top:1px solid #ffffff26;text-align:center;font:600 9px/1.35 Arial;letter-spacing:.5px;text-transform:uppercase;color:#aac0db}
+#viewer.right #dock #pageNo{width:100%;min-width:0;padding:4px 0;font-size:12px}
+#viewer.right #dock .tools button svg{width:17px;height:17px}
+#viewer.right #dock #style span{width:16px;height:16px}
+#viewer.right #dock #fontSize{width:39px;font-size:13px}
+#viewer.right #dock #fontSize::-webkit-inner-spin-button{margin:0}
+#viewer.right #dock #total{font-size:11px;letter-spacing:-.4px}
+#viewer.right #dock #fit{font-size:10px;letter-spacing:-.5px}
 #viewer.right #dock #typeSize,#viewer.right #dock #pasteHere{grid-column:1/-1;justify-content:center}
 #viewer.right #dock #typeSize{padding:3px 0;font-size:11px}
-#viewer.right #dock #fit{font-size:12px}
-#viewer.right #palette{right:calc(94px + env(safe-area-inset-right));width:min(264px,100vw - 100px)}
-#viewer.right #insertBar{left:calc(50% - 44px);width:min(440px,100vw - 100px)}
+#viewer.right #palette{right:calc(var(--rail) + 4px + env(safe-area-inset-right));width:min(264px,100vw - var(--rail) - 8px)}
+#viewer.right #insertBar{left:calc(50% - var(--rail)/2);width:min(440px,100vw - var(--rail) - 10px)}
 #viewer.right #insertBar div{flex-wrap:wrap}
 #viewer:not(.right) #drawing{flex-shrink:0}
 #viewer:not(.right) #dock .sectionName{display:block;width:1px;height:20px;background:#fff3;font-size:0;margin:0 3px}
@@ -238,11 +243,7 @@ footer,#status:not(:empty){margin-top:20px}
  #viewer:not(.right) #dock .sectionName{display:none}
 }
 @media(max-width:500px){
- #viewer.right #dock{--rail:78px}
- #viewer.right #dock .tools button svg{width:18px;height:18px}
- #viewer.right #dock #fontSize{width:40px}
- #viewer.right #palette{right:82px;width:calc(100vw - 86px)}
- #viewer.right #insertBar{left:calc(50% - 39px);width:calc(100vw - 88px)}
+ #viewer.right{--rail:60px}
  #objectActions input[type=number]{appearance:textfield;padding:4px 1px}
  #objectActions input::-webkit-inner-spin-button{display:none}
 }
