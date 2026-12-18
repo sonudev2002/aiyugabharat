@@ -32,7 +32,11 @@ function validate(cats,items){
   check(!names.has(name.trim().toLowerCase()),'Subject name already exists.')
   names.add(name.trim().toLowerCase())
  }
- for(const {id,code,num,date,updated} of items){
+ for(const {id,code,num,date,updated,source:s} of items){
+  if(s!=null){
+   if(s.kind==='pyq')check(Number.isInteger(s.year)&&s.year>=1900&&s.year<=9999&&['Shift 1','Shift 2','Shift 3','Single shift','Unknown'].includes(s.shift),'Enter a four-digit year and select a shift.')
+   else check(s.kind==='mock'&&typeof s.company==='string'&&s.company.trim()&&s.company.length<=60&&Number.isSafeInteger(s.number)&&s.number>0,'Enter a company and positive mock number.')
+  }
   check(Object.hasOwn(cats,code)&&Number.isSafeInteger(num)&&num>0&&id===code+num&&Number.isSafeInteger(updated)&&updated>0,'Invalid image details.')
   check(/^\d{4}-\d\d-\d\d$/.test(date)&&new Date(date).toISOString().startsWith(date),'Invalid date.')
   check(!ids.has(id),id+' already exists. Choose a different number.')
@@ -46,10 +50,10 @@ async function commit(add=[],remove=[],cats=subjects,remote=null){
  const pending=remote?[]:[...queue]
  if(!remote){
   for(const row of add){
-   const {id,uuid,code,num,date,updated,file}=row
+   const {id,uuid,code,num,date,source,updated,file}=row
    const parent=rows.find(x=>x.uuid===uuid)?.rev
    row.rev=crypto.randomUUID()
-   pending.push({rev:row.rev,parent,uuid,code,num,date,updated,file})
+   pending.push({rev:row.rev,parent,uuid,code,num,date,source,updated,file})
   }
   for(const id of remove){
    const old=rows.find(x=>x.id===id)
@@ -90,3 +94,4 @@ async function thumbnail(file){
  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Thumbnail failed')),'image/webp',.9))
 }
+

@@ -26,7 +26,7 @@ const view=guard(async i=>{
  URL.revokeObjectURL(photo.src)
  photo.onload=()=>resetView(fitScale())
  photo.src=URL.createObjectURL(blob);photo.alt=item.id
- $('caption').textContent=item.id+' · '+format(item.date)+' · '+img.width+' × '+img.height
+ $('caption').textContent=[item.id,sourceLabel(item.source),format(item.date)].filter(Boolean).join(' · ')+' · '+img.width+' × '+img.height
  if(!viewer.open)viewer.showModal()
 })
 viewer.onclose=()=>{ticket++;URL.revokeObjectURL(photo.src);photo.removeAttribute('src');points.clear();fileBlob=null}
@@ -102,3 +102,4 @@ $('removeOne').onclick=guard(async()=>{
  if(!confirm('Remove this local original? It will stay on Drive.'))return
  await evict([current]);viewer.close()
 })
+

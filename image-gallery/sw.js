@@ -1,5 +1,5 @@
 const prefix='ayb-image-gallery-shell-'
-const cacheName=prefix+'4'
+const cacheName=prefix+'5'
 const assets=['./','index.html','backup.js','sync.js','drive.js','auth.js','store.js','app.js','viewer.js','style.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)))
@@ -19,3 +19,4 @@ self.addEventListener('fetch',e=>{
   return await cache.match(e.request,{ignoreSearch:true})||fetch(e.request)
  })())
 })
+

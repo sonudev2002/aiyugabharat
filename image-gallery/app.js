@@ -27,13 +27,35 @@ function fillSubjects(){
  }
  $('subject').value=Object.hasOwn(subjects,current)?current:''
 }
+function sourceLabel(s){
+ if(s?.kind==='pyq')return 'PYQ '+s.year+' · '+(s.shift==='Unknown'?'Shift unknown':s.shift)
+ if(s?.kind==='mock')return s.company+' · Mock '+s.number
+ return ''
+}
+function updateSource(){
+ for(const kind of ['pyq','mock']){
+  const group=$(kind+'Fields')
+  group.hidden=$('source').value!==kind
+  for(const field of group.querySelectorAll('input,select'))field.disabled=group.hidden
+ }
+}
+$('source').onchange=updateSource
+function readSource(){
+ const kind=$('source').value
+ if(kind==='pyq')return {kind,year:+$('examYear').value,shift:$('examShift').value}
+ if(kind==='mock')return {kind,company:$('company').value.trim(),number:+$('mockNum').value}
+ return null
+}
+const searchKey=text=>text.toUpperCase().replace(/[\s·]+/g,'')
 function render(){
  const query=$('query').value.trim().toUpperCase(), code=$('subject').value
  const range=$('serial').value.trim().match(/^(\d+)\s*(?:[-–]\s*(\d+))?$/)
  const start=$('start').value,end=$('end').value||start
  $('dates').textContent=start||end?'Date •':'Any date ▾'
  $('dates').classList.toggle('active',!!(start||end))
- visible=rows.filter(x=>(x.id.includes(query)||subjects[x.code].toUpperCase().includes(query))&&(!code||x.code===code)&&
+ const filter=$('sourceFilter').value
+ visible=rows.filter(x=>(!filter||(x.source?.kind||'none')===filter)&&
+ (x.id.includes(query)||subjects[x.code].toUpperCase().includes(query)||searchKey(sourceLabel(x.source)).includes(searchKey(query)))&&(!code||x.code===code)&&
  (!start||x.date>=start)&&(!end||x.date<=end)&&
  (!$('serial').value.trim()||range&&x.num>=+range[1]&&x.num<=+(range[2]||range[1])))
  const sort=$('sort').selectedIndex
@@ -51,6 +73,11 @@ function render(){
   card.firstChild.src=URL.createObjectURL(x.thumb)
   card.querySelector('strong').textContent=x.id
   card.querySelector('time').textContent=format(x.date)
+  if(x.source){
+   const note=document.createElement('small')
+   note.textContent=sourceLabel(x.source)
+   card.append(note)
+  }
   card.onclick=()=>view(i)
   grid.append(card)
  })
@@ -135,6 +162,13 @@ async function preview(file){
 }
 function edit(row,file){
  editing=row
+ const s=row?.source
+ $('source').value=s?.kind||''
+ $('examYear').value=s?.year||''
+ $('examShift').value=s?.shift||''
+ $('company').value=s?.company||''
+ $('mockNum').value=s?.number||''
+ updateSource()
  $('title').textContent=row?'Edit image':'Add image'
  $('choice').value=subjects[row?.code||$('subject').value||localStorage['last-'+db.name]]||''
  $('date').value=row?.date||today()
@@ -166,11 +200,11 @@ $('entry').onsubmit=guard(async e=>{
  $('save').disabled=true
  try{
   const attempt=previewToken
-  const items=[],group=batch.slice(),date=$('date').value,now=Date.now()
+  const source=readSource(),items=[],group=batch.slice(),date=$('date').value,now=Date.now()
   let n=num
   for(const file of group){
    if(items.length)while(rows.some(r=>r.id===code+n))n++
-   items.push({id:code+n,code,num:n,date,updated:now+items.length,file,thumb:await thumbnail(file)})
+   items.push({id:code+n,code,num:n,date,source,updated:now+items.length,file,thumb:await thumbnail(file)})
    n++
   }
   check($('editor').open&&attempt===previewToken,'Selection changed. Please save again.')
@@ -197,3 +231,4 @@ window.addEventListener('beforeinstallprompt',e=>{
   $('install').hidden=true
  }
 })
+
