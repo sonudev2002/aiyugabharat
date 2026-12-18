@@ -43,5 +43,10 @@
 <div class="row"><label>Code<input id="readCode" readonly></label><label>Serial<input id="num" type="number" min="1" required></label><label class="grow">Date<input type="date" id="date" required></label></div>
 <div class="actions"><button data-close type="button">Cancel</button><button id="save" class="primary">Save</button></div>
 </form></dialog>
+<dialog id="viewer">
+<div class="row"><strong id="caption" class="grow"></strong><button id="edit">Edit</button><button id="copy">Copy</button><button id="download">Download</button><button id="delete">Delete</button><button data-close title="Close">✕</button></div>
+<div id="stage"><img id="photo" draggable="false" alt=""></div>
+<div class="row"><button id="prev" title="Previous">‹</button><button id="minus" title="Zoom out">−</button><span id="scale"></span><button id="plus" title="Zoom in">＋</button><button id="fit">Fit</button><button id="actual" title="Actual size">1:1</button><button id="next" title="Next">›</button></div></dialog>
+<script defer src="viewer.js"></script>
 <div id="toast" role="status" hidden></div>
 </body></html>

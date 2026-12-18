@@ -60,3 +60,18 @@ dialog .row{align-items:end}
  #editor .row{gap:6px}
 }
 @media(max-width:380px){header img{display:none}#editor .row label:last-child{min-width:125px}}
+#viewer{width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:12px;background:#07111f;color:white;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+#viewer .row{justify-content:center;flex-wrap:wrap}
+#viewer .row:last-child button{font-size:17px;min-width:42px}
+#scale{min-width:50px;text-align:center}
+#stage{position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#photo{position:absolute;top:50%;left:50%;pointer-events:none}
+#delete{color:#ffafa8}
+@media(max-width:620px){
+ #viewer{padding:7px}
+ #viewer .row{gap:4px}
+ #viewer button{padding:6px 8px;font-size:13px}
+ #viewer .row:last-child button{min-width:35px}
+ #caption{flex-basis:100%;text-align:center}
+}
