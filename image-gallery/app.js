@@ -171,3 +171,14 @@ guard(async()=>{
  $('size').oninput()
  await connect();fillSubjects();render()
 })()
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').catch(()=>notify('Offline setup failed. Reload while online.'))
+}
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault()
+ $('install').hidden=false
+ $('install').onclick=async()=>{
+  await e.prompt()
+  $('install').hidden=true
+ }
+})

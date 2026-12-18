@@ -125,6 +125,26 @@
     "caseStudyUrl": ""
   },
   {
+    "name": "Image Gallery",
+    "description": "Paste, organize and find study images by subject, serial number and date. Browse offline and back up your originals.",
+    "category": "Productivity",
+    "status": "Prototype",
+    "technologies": [
+      "JavaScript",
+      "IndexedDB",
+      "Service Worker"
+    ],
+    "tags": [
+      "AYB",
+      "Images",
+      "Gallery"
+    ],
+    "demoUrl": "https://aiyugabharat.com/image-gallery/",
+    "githubUrl": "",
+    "youtubeUrl": "",
+    "caseStudyUrl": ""
+  },
+  {
     "name": "AYB GATE Prep",
     "description": "Practise GATE Computer Science previous-year questions, take timed mock tests, and revisit mistakes with topic-wise revision cards.",
     "objective": "Connect each practice attempt to a worked explanation and a personal revision notebook.",
