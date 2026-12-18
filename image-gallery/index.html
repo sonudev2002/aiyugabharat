@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243e">
+<title>Image Gallery · AYB</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<script defer src="store.js"></script><script defer src="app.js"></script>
+</head><body>
+<header><img src="icon.svg" width="34" alt=""><h1>Image Gallery</h1>
+<button id="theme" title="Switch light or dark mode">☾</button>
+<button id="more" title="Gallery options">•••</button>
+<button id="add" class="primary">＋ Add Image</button></header>
+<form id="filters">
+<input id="query" type="search" placeholder="Search ID" aria-label="Search image ID">
+<select id="subject" aria-label="Filter by subject"></select>
+<input id="serial" placeholder="Serial  1–5" aria-label="Serial number or range">
+<button type="button" id="dates">Any date ▾</button>
+<select id="sort" aria-label="Sort"><option>Recently updated</option><option>Newest date</option><option>Oldest date</option><option>Serial ↑</option><option>Serial ↓</option></select>
+<button type="button" id="reset">Reset</button>
+</form>
+<main><div class="row summary"><strong id="count"></strong><span class="grow"></span>
+<label class="row">Size <input type="range" id="size" min="135" max="480" aria-label="Thumbnail size"></label></div>
+<section id="grid"></section>
+<button id="empty" hidden><img src="icon.svg" width="52" alt=""><strong>Paste or drop an image here</strong><span>Ctrl + V or click to browse</span></button>
+<p id="local">Saved only in this browser on this device. <button id="backupLink">Back up images</button></p></main>
+<dialog id="calendar"><h2>Date filter</h2><label>Date or start date<input type="date" id="start"></label><label>End date (optional)<input type="date" id="end"></label><div class="actions"><button id="clearDate">Clear</button><button class="primary" data-close>Done</button></div></dialog>
+<dialog id="options"><h2>Gallery options</h2>
+<button id="manage">Manage subjects</button><button id="export">Export backup</button><button id="import">Import backup</button><input type="file" id="archive" hidden accept=".ayb">
+<p>Back up before clearing browser data or changing devices. Import keeps existing IDs and skips duplicates.</p>
+<div class="actions"><button data-close>Close</button></div></dialog>
+<dialog id="categories"><form id="categoryForm">
+<h2>Custom subjects</h2><select id="custom" aria-label="Custom subject"></select>
+<label>Subject name<input required maxlength="80" id="name"></label>
+<label>Subject code<input required maxlength="12" pattern="[a-zA-Z]+" id="code" placeholder="Letters only"></label>
+<p>Changing a code updates its image IDs.</p>
+<div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save subject</button></div></form></dialog>
+<dialog id="editor"><form id="entry">
+<div class="row"><h2 id="title"></h2><strong id="badge"></strong></div>
+<button type="button" id="drop"><img hidden id="preview" alt="Preview"><span id="hint"></span></button>
+<input type="file" hidden id="picker" accept="image/png,image/jpeg,image/webp">
+<div class="row"><label class="grow">Subject<input type="search" autocomplete="off" id="choice" list="subjects" required placeholder="Search subject or code"></label>
+<datalist id="subjects"></datalist><button type="button" id="newCat" title="Add subject">＋</button></div>
+<div class="row"><label>Code<input id="readCode" readonly></label><label>Serial<input id="num" type="number" min="1" required></label><label class="grow">Date<input type="date" id="date" required></label></div>
+<div class="actions"><button data-close type="button">Cancel</button><button id="save" class="primary">Save</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
