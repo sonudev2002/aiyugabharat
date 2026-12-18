@@ -17,11 +17,12 @@ function zoom(value,cx=0,cy=0){
 const view=guard(async i=>{
  const token=++ticket
  index=(i+visible.length)%visible.length
- const item=visible[index],blob=await original(item.id)
+ const item=visible[index],blob=await availableOriginal(item)
  check(blob,'Image unavailable. Reload the gallery.')
  const img=await decode(blob)
  if(token!==ticket)return
  current=item;fileBlob=blob
+ $('removeOne').hidden=!account||!item.asset||item.evicted;$('delete').textContent=account?'Delete from all devices':'Delete'
  URL.revokeObjectURL(photo.src)
  photo.onload=()=>resetView(fitScale())
  photo.src=URL.createObjectURL(blob);photo.alt=item.id
@@ -47,7 +48,7 @@ $('edit').onclick=guard(()=>{
  return edit(current,blob)
 })
 $('delete').onclick=guard(async()=>{
- if(!confirm('Delete '+current.id+' from this browser?'))return
+ if(!confirm('Delete '+current.id+(account?' from all devices and Google Drive?':' from this browser?')))return
  await commit([],[current.id]);viewer.close();render()
 })
 async function png(blob){
@@ -97,3 +98,7 @@ stage.onpointerup=e=>{
  swipe=null
 }
 stage.onpointercancel=e=>{swipe=null;points.delete(e.pointerId)}
+$('removeOne').onclick=guard(async()=>{
+ if(!confirm('Remove this local original? It will stay on Drive.'))return
+ await evict([current]);viewer.close()
+})

@@ -4,14 +4,14 @@ const defaults = {
  DS:'Data Structures', ALGO:'Algorithms', TOC:'Theory of Computation',
  CD:'Compiler Design', OS:'Operating Systems', DBMS:'Database Management Systems', CN:'Computer Networks'
 }
-let db, rows=[], subjects={}, revision=0
+let cloud={},queue=[],db, rows=[], subjects={}, revision=0
 const types=['image/png','image/jpeg','image/webp']
 const request=r=>new Promise((resolve,reject)=>{
  r.onsuccess=()=>resolve(r.result)
  r.onerror=()=>reject(r.error)
 })
-async function connect(){
- const r=indexedDB.open('ayb-image-gallery',1)
+async function connect(name=account?.database||guestName()){
+ const r=indexedDB.open(name,1)
  r.onupgradeneeded=()=>['cards','files','settings'].forEach(k=>r.result.createObjectStore(k))
  db=await request(r)
  await reload()
@@ -21,7 +21,7 @@ async function reload(){
  const [list,state]=await Promise.all([request(t.objectStore('cards').getAll()),request(t.objectStore('settings').get('state'))])
  rows=list.sort((a,b)=>b.updated-a.updated)
  subjects=state?.subjects||{...defaults}
- revision=state?.revision||0
+ revision=state?.revision||0;cloud=state?.cloud||{};queue=state?.queue||[]
 }
 function original(id){return request(db.transaction('files').objectStore('files').get(id))}
 function check(ok,message){if(!ok) throw Error(message)}
@@ -40,8 +40,25 @@ function validate(cats,items){
  }
 }
 // Compare revisions inside the write transaction so another tab cannot overwrite changes.
-async function commit(add=[],remove=[],cats=subjects){
+async function commit(add=[],remove=[],cats=subjects,remote=null){
  validate(cats,[...rows.filter(x=>!remove.includes(x.id)),...add])
+ add=add.map((row,i)=>({...row,uuid:row.uuid||rows.find(x=>x.id===remove[i])?.uuid||crypto.randomUUID()}))
+ const pending=remote?[]:[...queue]
+ if(!remote){
+  for(const row of add){
+   const {id,uuid,code,num,date,updated,file}=row
+   const parent=rows.find(x=>x.uuid===uuid)?.rev
+   row.rev=crypto.randomUUID()
+   pending.push({rev:row.rev,parent,uuid,code,num,date,updated,file})
+  }
+  for(const id of remove){
+   const old=rows.find(x=>x.id===id)
+   if(old&&!add.some(x=>x.uuid===old.uuid))pending.push({rev:crypto.randomUUID(),parent:old.rev,uuid:old.uuid,deleted:true,updated:Date.now()})
+  }
+  for(const code of new Set([...Object.keys(subjects),...Object.keys(cats)])){
+   if(cats[code]!==subjects[code])pending.push({subject:true,rev:crypto.randomUUID(),code,name:cats[code]||'',updated:Date.now()})
+  }
+ }
  const t=db.transaction(['cards','files','settings'],'readwrite')
  const settings=t.objectStore('settings'), cards=t.objectStore('cards'), files=t.objectStore('files')
  await new Promise((resolve,reject)=>{
@@ -51,11 +68,12 @@ async function commit(add=[],remove=[],cats=subjects){
   r.onsuccess=()=>{
    if((r.result?.revision||0)!==revision)return t.abort()
    for(const id of remove){cards.delete(id);files.delete(id)}
-   for(const {file,...card} of add){cards.put(card,card.id);files.put(file,card.id)}
-   settings.put({subjects:cats,revision:revision+1},'state')
+   for(const {file,...card} of add){cards.put(card,card.id);if(file)files.put(file,card.id)}
+   settings.put({subjects:cats,cloud:remote||cloud,queue:pending,revision:revision+1},'state')
   }
  })
  await reload()
+ if(!remote&&typeof schedule==="function")schedule()
 }
 function nextNumber(code){return rows.reduce((n,x)=>x.code===code?Math.max(n,x.num+1):n,1)}
 async function decode(file){
@@ -71,38 +89,4 @@ async function thumbnail(file){
  canvas.height=Math.max(1,Math.round(img.height*scale))
  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Thumbnail failed')),'image/webp',.9))
-}
-// Length-prefixed JSON followed by unchanged image bytes.
-async function backup(){
- const version=revision, files=[], items=[]
- for(const {thumb,...meta} of rows){
-  const file=await original(meta.id)
-  files.push(file);items.push({...meta,size:file.size,type:file.type})
- }
- const state=await request(db.transaction('settings').objectStore('settings').get('state'))
- check((state?.revision||0)===version,'Reload before exporting.')
- const header=new TextEncoder().encode(JSON.stringify({format:'AYB1',subjects,items}))
- const length=new DataView(new ArrayBuffer(4))
- length.setUint32(0,header.length)
- return new Blob([length,header,...files],{type:'application/octet-stream'})
-}
-async function restore(blob){
- let pos=4+new DataView(await blob.slice(0,4).arrayBuffer()).getUint32(0)
- const data=JSON.parse(await blob.slice(4,pos).text())
- check(data.format==='AYB1'&&Array.isArray(data.items),'Invalid gallery backup.')
- const cats={...subjects}, add=[]
- for(const [k,v] of Object.entries(data.subjects)){
-  check(!Object.hasOwn(cats,k)||cats[k]===v,'Conflicting subject code '+k)
-  Object.defineProperty(cats,k,{value:v,enumerable:true,configurable:true,writable:true})
- }
- validate(cats,data.items)
- for(const {id,num,date,code,updated,type,size} of data.items){
-  check(Number.isSafeInteger(size)&&size>0&&pos+size<=blob.size&&types.includes(type),'Invalid backup data.')
-  const file=blob.slice(pos,pos+size,type)
-  pos+=size
-  if(!rows.some(x=>x.id===id))add.push({id,num,date,code,updated,file,thumb:await thumbnail(file)})
- }
- check(pos===blob.size,'Invalid backup length.')
- await commit(add,[],cats)
- return add.length+' imported · '+(data.items.length-add.length)+' existing IDs skipped'
 }

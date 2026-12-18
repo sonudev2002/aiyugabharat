@@ -75,3 +75,19 @@ dialog .row{align-items:end}
  #viewer .row:last-child button{min-width:35px}
  #caption{flex-basis:100%;text-align:center}
 }
+#capture{display:none}
+@media(pointer:coarse),(max-width:760px){#capture{display:block}}
+@media(max-width:500px){h1{font-size:14px}header img{display:none}}
+#connected{display:grid;gap:7px}
+#options{gap:9px}
+#status,#usage{color:var(--muted)}
+#account{overflow-wrap:anywhere}
+@media(max-width:760px){
+ header,.summary{flex-wrap:wrap}
+ header h1{flex-basis:43%}
+ #drive,#sync{order:2;font-size:12px;min-height:30px}
+ #drive{flex:1}
+ #status{order:3;flex-basis:100%}
+ header button.primary{margin-left:auto}
+}
+@media(max-width:410px){header h1{flex-basis:36%}}
