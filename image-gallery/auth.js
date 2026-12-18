@@ -1,5 +1,5 @@
 // Public OAuth Web client ID only. No secret or long-lived token belongs here.
-const webClient='',scope='https://www.googleapis.com/auth/drive.file'
+const webClient='952066851769-42in8dcu7j90a6pv12o4bsjj6cilm38j.apps.googleusercontent.com',scope='https://www.googleapis.com/auth/drive.file'
 const accountKey='ayb.gallery.account'
 let account=JSON.parse(localStorage.getItem(accountKey)||'null')
 const guestName=()=>localStorage.aybGuest||'ayb-image-gallery'
