@@ -39,6 +39,49 @@ canvas {max-width:100%;max-height:100%;width:auto;height:auto;min-height:0;min-w
 .scrub {margin-top:16px}.scrub input {padding:0;accent-color:#594684}video {width:100%;max-height:360px;background:#161420;border-radius:12px}
 #clipMessage:not(:empty),#clipOutput {margin-top:14px}footer {justify-content:space-between;padding:28px 0;color:var(--muted);font-size:14px}
 @media(max-width:740px){.workspace {grid-template-columns:1fr}.hero {padding:28px;grid-template-columns:1fr}.art {display:none}.hero h1 {max-width:14ch}nav .projects {display:none}.pair {grid-template-columns:1fr}.stage {height:260px}header {padding:14px 0}.studio {padding:10px 12px}}
+</style><style>
+[hidden]{display:none!important}
+#editor{width:min(1320px,95%);margin:auto;padding:12px 0 32px;--violet:#6545d8;--muted:#605f73}
+#editor :is(button,input,textarea,select){font:inherit;font-size:14px;padding:10px 13px;border-radius:11px}
+#editor button{font-weight:650;line-height:1.35}
+#editor button:hover{box-shadow:0 0 0 2px #a897ed}
+#editor button.hot{background:var(--lime);color:var(--ink)}
+#editor .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0}
+#editor small{color:var(--muted);overflow-wrap:anywhere}
+#editor .grid{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px}
+#editor aside{background:#201e35;border-radius:19px;padding:12px;display:flex;flex-direction:column;gap:5px}
+#editor aside button{text-align:left;white-space:nowrap;background:transparent}
+#editor aside [aria-pressed=true]{background:var(--lime);color:#171329}
+.sheet,.tile{padding:clamp(14px,2vw,28px);background:white;border:1px solid #dddbe5;border-radius:19px;min-width:0;overflow-wrap:anywhere}
+.sheet label{margin:10px 0}.sheet h3{margin:12px 0 6px}.sheet h2{line-height:1.2}
+#editor .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px}
+@media(max-width:780px){#editor .grid{grid-template-columns:100%}#editor aside{flex-direction:row;overflow:auto;padding:7px;border-radius:14px}}
+
+.welcome{background:radial-gradient(ellipse at 95% 120%,#754dcd,transparent 60%),#201e35;color:white;padding:clamp(20px,4vw,56px);border-radius:16px;margin-bottom:24px}.welcome h2{font-size:clamp(32px,4vw,60px);margin:15px 0}.welcome p{color:#dfdaee}#editor .welcome small{color:#d6fb83;letter-spacing:2px}.welcome button{background:#494664}.sheet>.cols{margin-top:12px}
+
+#editor .stage{height:365px;background:#eeedf5;overflow:hidden}#editor input[type=range]{padding:0;accent-color:#6743db}#editor .cols>*{min-width:0}
+
+.strip{display:flex;gap:8px;overflow:auto;padding:4px}.strip button{flex:0 0 155px;min-height:68px;text-align:left;overflow-wrap:anywhere}
+#editor input[type=color]{width:62px;height:42px;padding:4px}#editor input[type=number]{width:96px}
+
+
+
+
+
+dialog{border:0;border-radius:18px;padding:32px}dialog::backdrop{background:#17142dc9}dialog button{margin-top:20px}.sheet a[download]{display:block;padding:10px 0}
+
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);min-width:720px;gap:5px}.calendar>div{padding:6px;border-radius:8px;background:#f4f3fa;min-height:76px;font-size:12px}#editor .calendar button{display:block;font-size:11px;padding:4px;margin:4px 0;background:#514397}
+
+
+
+#editor aside button{justify-content:flex-start;gap:10px}
+#editor aside button:before{font-size:17px;width:18px;text-align:center;content:'◈'}
+#goHome:before{content:'⌂'!important}#goScript:before{content:'✎'!important}#goEditor:before{content:'▷'!important}#goMedia:before{content:'▧'!important}#goCalendar:before{content:'▦'!important}#goAudio:before{content:'♫'!important}#goExport:before{content:'↓'!important}#goHistory:before{content:'↺'!important}#goAnalytics:before{content:'↗'!important}
+#editor .stage:fullscreen{height:100vh;background:#121125}#editor .stage:fullscreen canvas{height:95vh;object-fit:contain}
+#editor>.row{margin:0 0 12px}#editor .sheet button{min-height:40px}
+#editor>.row small{margin-right:auto}
+@media(max-width:780px){#editor aside{position:fixed;bottom:5px;left:2%;right:2%;z-index:5;box-shadow:0 6px 18px #20203655}
+#editor .sheet{padding:14px}#editor .stage{height:280px}#editor :is(input,textarea,select){font-size:16px}#editor .row>*{min-width:0;max-width:100%}#editor aside button{min-height:44px;flex-shrink:0}body{padding-bottom:80px}#editor .sheet .row{gap:6px}#editor .sheet button{padding:10px}#editor .grid{display:block}#editor>.row small{width:100%}}
 </style></head>
 <body><header><a class="brand" href="./"><span class="mark" aria-hidden="true">≈</span> AYB Cast</a><nav aria-label="Main"><a class="projects" href="/#projects">Projects</a><a class="studio" href="https://cast.aiyugabharat.com">Open studio ↗</a></nav></header>
 <main><section class="hero"><div><h1>Your idea, in <em>ten seconds.</em></h1><p>Create a short promo with animated text. Write your message, choose a look, and download your video.</p><a class="cta" href="#composer">Create a clip ↓</a></div><div class="art" aria-hidden="true"><div class="film"><span class="frame">Aa</span><span class="frame">▶</span><span class="frame">↗</span></div></div></section>
@@ -64,4 +107,349 @@ function refreshPreview() {
 document.getElementById('clipForm').addEventListener('input', refreshPreview);
 document.getElementById('position').addEventListener('input', refreshPreview);
 refreshPreview();
-</script></body></html>
+</script><script>
+(()=>{
+const $=id=>document.getElementById(id), el=(tag,parent,text,cls)=>{const x=document.createElement(tag);if(parent)parent.append(x);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x}
+const btn=(box,label,fn,id)=>{let x=el('button',box,label);x.type='button';x.onclick=fn;if(id)x.id=id;return x}
+const quick=document.querySelector('main'), app=el('section');app.id='editor';quick.before(app)
+const bar=el('div',app,null,'row'),status=el('small',bar,'On this device');status.role='status'
+const grid=el('div',app,null,'grid'),rail=el('aside',grid),body=el('div',grid,null,'sheet')
+const pages={},init=[],cleanup=[]
+let view='Home'
+function show(key){cleanup.splice(0).forEach(f=>f());view=key;body.replaceChildren();for(const b of rail.children)b.setAttribute('aria-pressed',b.textContent===key);pages[key]?.(body);if(innerWidth<=780)rail.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+function start(){init.forEach(f=>f());show(view)}
+function note(t){status.textContent=t}
+
+pages.Home=b=>el('h2',b,'Your projects')
+function toggle(old){app.hidden=old;quick.hidden=!old;if(old)cleanup.splice(0).forEach(f=>f());else show(view)}
+init.push(()=>{for(const k in pages)btn(rail,k,()=>show(k),'go'+k.replaceAll(' ',''));btn(bar,'Quick clip',()=>toggle(true),'quickMode');btn(quick,'← Back to editor',()=>toggle(false),'returnEditor');quick.prepend($('returnEditor'));quick.hidden=location.hash!=='#composer';app.hidden=!quick.hidden;document.querySelector('.brand').href='./'})
+
+function read(k,d){try{return JSON.parse(localStorage.getItem('aybc2:'+k))??d}catch{return d}}
+function put(k,v){try{localStorage.setItem('aybc2:'+k,JSON.stringify(v));note('Saved on this device');return true}catch{note('Storage unavailable · changes unsaved');return false}}
+const uid=()=>crypto.randomUUID(),row=b=>el('div',b,null,'row'),cols=b=>el('div',b,null,'cols'),tile=b=>el('div',b,null,'tile')
+const scene=(text,d=3)=>({text,d,ink:'#d6fb83',bg:'#201e35',motion:'Fade',font:'sans-serif',size:9})
+function fresh(){return {id:uid(),name:'Untitled campaign',ratio:'9:16',scenes:[scene('Ready for a challenge?'),scene('Solve a binary search question in five minutes.',4),scene('Try the free quiz')],posts:{}}}
+let projects=read('projects',[]),current=projects[0]||fresh(),idx=0,undo=[],redo=[]
+function save(){current.updated=Date.now();projects=[current,...projects.filter(x=>x.id!==current.id)];return put('projects',projects)}
+function openProject(x){current=x;idx=0;undo=[];redo=[];save();show(pages.Editor?'Editor':'Home')}
+pages.Home=b=>{
+const hero=el('div',b,null,'welcome')
+el('small',hero,'AYB CAST   /   WORKSPACE')
+el('h2',hero,'What will you make today?')
+el('p',hero,'Start with a script, edit a clip or prepare a social post.')
+let r=row(hero);btn(r,'＋ New project',()=>openProject(fresh()),'newProject').className='hot'
+for(let k of ['Script','Media','Posts'])if(pages[k])btn(r,k,()=>show(k))
+el('h3',b,'Recent projects');el('small',b,'Drafts and media stay in this browser. Export a copy before clearing site data.')
+let c=cols(b);for(const x of projects.length?projects:[current]){let t=tile(c);el('small',t,x.ratio+'  /  '+x.scenes.length+' scenes');el('h3',t,x.name);el('p',t,x.scenes[0].text.slice(0,80));let r=row(t);btn(r,'Open',()=>openProject(x));btn(r,'Duplicate',()=>openProject({...structuredClone(x),id:uid(),name:x.name+' copy'}))}
+}
+
+function field(b,label,v,fn,type='text',id){
+let l=el('label',b,label),x=el(Array.isArray(type)?'select':type==='area'?'textarea':'input',l)
+if(x.tagName==='SELECT')for(let k of type)el('option',x,k)
+else if(type==='area')x.rows=3;else x.type=type
+if(id)x.id=id;x.value=v??'';x.oninput=()=>fn(x.value,x);return x}
+let tools=[],visual=[],after=[],paint=()=>{},timeline=()=>{}
+const active=()=>current.scenes[idx],total=()=>current.scenes.reduce((a,s)=>a+s.d,0)
+function change(obj,k,v){obj[k]=v;save();paint()}
+pages.Editor=b=>{
+let r=row(b);field(r,'Project',current.name,v=>change(current,'name',v),'text','projectName')
+field(r,'Canvas',current.ratio,v=>change(current,'ratio',v),['9:16','16:9','1:1','4:5'],'aspect')
+let c=cols(b),left=el('div',c),right=el('div',c)
+visual.forEach(f=>f(left));el('h3',right,'Scene '+(idx+1))
+field(right,'On-screen text',active().text,v=>change(active(),'text',v),'area','copyText')
+tools.forEach(f=>f(right));after.forEach(f=>f(b));paint();btn(r,'Export →',()=>show('Export'),'goRender').className='hot'}
+init.push(()=>btn(quick,'Edit brief as a new project',()=>{let p=fresh();p.scenes=[scene($('hook').value||'For '+$('audience').value),scene($('idea').value,4),scene($('cta').value)];p.ratio=$('ratio').value;toggle(false);openProject(p)},'importBrief'))
+
+let clock=0,layer=[],overlay=[]
+function locate(t){let i=0;while(i<current.scenes.length-1&&t>=current.scenes[i].d)t-=current.scenes[i++].d;return [current.scenes[i],t,i]}
+function draw(c,t,res=540){
+const [a,b]=current.ratio.split(':').map(Number),w=Math.round(res*a/Math.min(a,b)/2)*2,h=Math.round(res*b/Math.min(a,b)/2)*2
+if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+let g=c.getContext('2d'),[s,u,i]=locate(t)
+g.save();g.fillStyle=s.bg;g.fillRect(0,0,w,h)
+g.fillStyle=s.ink;g.globalAlpha=.12;g.beginPath();g.arc(w*.9,h*.16+Math.sin(t)*h*.04,w*.44,0,7);g.fill();g.globalAlpha=1
+layer.forEach(f=>f(g,s,u,w,h))
+g.save();let progress=Math.min(1,u/.45)
+if(s.motion==='Fade')g.globalAlpha=.15+.85*progress
+if(s.motion==='Slide')g.translate(0,(1-progress)*h*.15)
+if(s.motion==='Zoom'){g.translate(w/2,h/2);g.scale(.75+.25*progress,.75+.25*progress);g.translate(-w/2,-h/2)}
+g.textAlign='center';g.textBaseline='middle';g.fillStyle=s.ink
+if(s.shadow){g.shadowBlur=res*.025;g.shadowColor='#000'}
+let size=res*s.size/100,lines
+do{g.font='bold '+size+'px '+s.font;lines=[]
+for(let para of s.text.split('\n')){let line=''
+for(let word of para.split(/\s+/)){if(line&&g.measureText(line+' '+word).width>w*.83){lines.push(line);line=''}line+= (line?' ':'')+word}lines.push(line)}
+if(lines.length*size*1.2<h*.68)break;size*=.9}while(size>4)
+lines.forEach((l,j)=>g.fillText(l,w/2,h*.49+(j-(lines.length-1)/2)*size*1.2,w*.85));g.restore()
+overlay.forEach(f=>f(g,s,u,w,h,t));g.restore()}
+const offset=i=>current.scenes.slice(0,i).reduce((a,s)=>a+s.d,0)
+let soundStart=()=>{},soundEnd=()=>{}
+visual.push(b=>{
+let stage=el('div',b,null,'stage'),c=el('canvas',stage);c.id='movie';c.setAttribute('aria-label','Scene preview')
+let r=row(b),frame,playing=false,origin
+clock=offset(idx)+Math.min(.6,active().d/2)
+function stop(){playing=false;cancelAnimationFrame(frame);play.textContent='▶ Play';soundEnd()}
+function tick(){clock=Math.min(total(),(performance.now()-origin)/1000);paint();if(clock>=total())stop();else frame=requestAnimationFrame(tick)}
+let play=btn(r,'▶ Play',()=>{if(playing)return stop();if(clock>=total())clock=0;playing=true;play.textContent='Pause';origin=performance.now()-clock*1000;soundStart(clock);tick()},'playClip')
+btn(r,'↺',()=>{stop();clock=0;paint()}).ariaLabel='Restart'
+btn(r,'Full screen',()=>stage.requestFullscreen?.().catch(()=>note('Full screen unavailable')));let info=el('output',r),seek=field(b,'Preview timeline',clock,v=>{stop();clock=+v;paint()},'range','seek');seek.min=0;seek.step=.01
+paint=()=>{seek.max=total();clock=Math.min(clock,total());seek.value=clock;info.textContent=clock.toFixed(1)+' / '+total().toFixed(1)+' s';draw(c,clock)}
+cleanup.push(()=>{stop();paint=()=>{}})})
+
+function remember(){undo.push(structuredClone(current));if(undo.length>50)undo.shift();redo=[]}
+function edit(fn){remember();fn();refresh()}
+function refresh(){idx=Math.max(0,Math.min(current.scenes.length-1,idx));save();show('Editor')}
+function restore(a,b){if(a.length){b.push(current);current=a.pop();refresh()}}
+body.addEventListener('focusin',e=>{if(view==='Editor'&&e.target.matches('textarea,input:not([type=range]),select'))remember()})
+tools.push(b=>{
+let r=row(b),a=current.scenes
+btn(r,'＋ Add',()=>edit(()=>a.splice(++idx,0,scene('New scene'))),'addScene')
+btn(r,'Duplicate',()=>edit(()=>{let s=structuredClone(active());a.splice(++idx,0,s)}),'duplicateScene')
+btn(r,'Split',()=>{let s=active(),d=clock-offset(idx);if(d<.25||s.d-d<.25)return note('Seek inside the selected scene, at least 0.25s from each edge.');edit(()=>{a.splice(++idx,0,{...s,d:s.d-d,trim:(s.trim||0)+d});s.d=d})},'splitScene')
+btn(r,'Remove',()=>edit(()=>a.splice(idx,1)),'removeScene').disabled=a.length===1
+btn(r,'Undo',()=>restore(undo,redo),'undoEdit');btn(r,'Redo',()=>restore(redo,undo),'redoEdit')
+})
+
+function move(i,j){if(j>=0&&j<current.scenes.length)edit(()=>{let a=current.scenes;a.splice(j,0,a.splice(i,1)[0]);idx=j})}
+tools.push(b=>{let r=row(b),s=active()
+let x=field(r,'Seconds',s.d,v=>{if(+v>=.25&&+v<=300){change(s,'d',+v);timeline()}},'number','seconds');x.min=.25;x.step=.25;x.max=300;x.onblur=()=>x.value=s.d
+field(r,'Entrance',s.motion,v=>{clock=offset(idx)+.17;change(s,'motion',v)},['Fade','Slide','Zoom','Cut'],'motion')
+})
+after.push(b=>{let r=row(b);el('h3',r,'Timeline');btn(r,'← Earlier',()=>move(idx,idx-1),'earlier');btn(r,'Later →',()=>move(idx,idx+1),'later')
+let panel=el('div',b,null,'strip')
+timeline=()=>{panel.replaceChildren();current.scenes.forEach((s,i)=>{let x=btn(panel,(i+1)+' · '+Number(s.d.toFixed(2))+'s  '+s.text.slice(0,25),()=>{idx=i;show('Editor')},'scene'+i);if(idx===i)x.className='hot';x.draggable=true;x.ondragstart=e=>e.dataTransfer.setData('application/x-ayb',String(i));x.ondragover=e=>e.preventDefault();x.ondrop=e=>{e.preventDefault();let v=e.dataTransfer.getData('application/x-ayb');if(v!==''&&current.scenes[v])move(+v,i)}})}
+timeline();$('copyText').addEventListener('input',timeline)
+})
+
+tools.push(b=>{let s=active(),r=row(b)
+for(let [key,name,list] of [['font','Typeface',['sans-serif','serif','monospace','Georgia','Arial']],['ink','Text','color'],['bg','Background','color'],['shadow','Shadow',['Off','On']]]){
+field(r,name,key==='shadow'?(s.shadow?'On':'Off'):s[key],v=>change(s,key,key==='shadow'?v==='On':v),list,'style'+key)}
+let x=field(b,'Type size',s.size,v=>change(s,'size',+v),'range','fontSize');x.min=3;x.max=20;x.value=s.size;x.onpointerdown=remember
+})
+
+const assets=new Map()
+let database
+function assetOp(method,arg){return new Promise((resolve,reject)=>{if(!database)return reject(Error('Media storage unavailable'));let tx=database.transaction('media',method==='getAll'?'readonly':'readwrite'),req=tx.objectStore('media')[method](arg);tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error)})}
+function loadAsset(a){let type=a.file.type.split('/')[0],x=document.createElement(type==='image'?'img':type);x.src=URL.createObjectURL(a.file);x.preload='metadata';x.muted=true;x.playsInline=true;x.onloadeddata=x.onload=()=>paint();x.onseeked=()=>paint();assets.set(a.id,{...a,x,type})}
+init.push(()=>{if(!window.indexedDB)return;let req=indexedDB.open('ayb-cast-media',1);req.onupgradeneeded=()=>req.result.createObjectStore('media',{keyPath:'id'});req.onsuccess=async()=>{database=req.result;try{(await assetOp('getAll')).forEach(loadAsset);if(view==='Media')show('Media');paint()}catch{note('Unable to restore media')}}})
+async function upload(files){try{for(const file of files){if(!/^(audio|video|image)\//.test(file.type))continue;let a={file,id:uid()};await assetOp('put',a);loadAsset(a)}show('Media');note('Media stored on this device')}catch(e){note(e.message)}}
+pages.Media=b=>{el('h2',b,'Media library');el('p',b,'Drop files here or browse. Video backgrounds play silently. Add sound separately.')
+let input=field(b,'Images, video and audio','',()=>{},'file','assetFile');input.multiple=true;input.accept='image/*,video/*,audio/*';input.onchange=()=>upload(input.files);b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files)};cleanup.push(()=>b.ondragover=b.ondrop=null)
+let c=cols(b)
+for(let {file,x,type,id} of assets.values()){let t=tile(c),preview=x.cloneNode();preview.controls=true;preview.style.width='100%';preview.style.maxHeight='180px';t.append(preview);el('h3',t,file.name);let r=row(t)
+if(type==='audio'){for(let key of ['music','voice'])btn(r,'Use as '+key,()=>edit(()=>current[key]=id))}
+else{btn(r,'Use in scene '+(idx+1),()=>edit(()=>Object.assign(active(),{asset:id,trim:0})));if(type==='image')btn(r,'Use as logo',()=>edit(()=>current.logo=id))}
+let link=el('a',t,'Download original');link.download=file.name;link.href=URL.createObjectURL(new Blob([file],{type:'application/octet-stream'}));cleanup.push(()=>URL.revokeObjectURL(link.href))
+}}
+let playingVideo=false
+layer.push((g,s,u,w,h)=>{let a=assets.get(s.asset);if(!a)return;let x=a.x
+if(a.type==='video'){for(const item of assets.values())if(item.type==='video'&&item!==a&&!item.x.paused)item.x.pause();if(!x.readyState){x.preload="auto";return};let target=Math.min(Math.max(0,x.duration-.05),u+(s.trim||0))
+if(Math.abs(x.currentTime-target)>(playingVideo?.18:.04)&&!x.seeking)x.currentTime=target
+if(playingVideo&&x.paused&&!x.ended)x.play().catch(()=>{});if(!playingVideo)x.pause()}
+let iw=x.videoWidth||x.naturalWidth,ih=x.videoHeight||x.naturalHeight;if(!iw||!ih)return
+let k=Math.max(w/iw,h/ih);g.drawImage(x,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k);g.fillStyle='rgba(0,0,0,.32)';g.fillRect(0,0,w,h)})
+tools.push(b=>{let r=row(b);btn(r,'Choose media',()=>show('Media'));let s=active();if(s.asset){btn(r,'Clear background',()=>edit(()=>delete s.asset));if(assets.get(s.asset)?.type==='video')field(r,'Trim start (s)',s.trim||0,v=>change(s,'trim',Math.max(0,+v)),'number')}})
+
+let brand=read('kit',{name:'',url:'',cta:'Learn more',ink:'#d6fb83',bg:'#201e35',font:'sans-serif'})
+function applyKit(p){for(let s of p.scenes)for(let k of ['ink','bg','font'])s[k]=brand[k];p.watermark=[brand.name,brand.url].filter(Boolean).join(' · ');p.logo=brand.logo}
+pages.Brand=b=>{el('h2',b,'Brand kit');let c=cols(b)
+for(let [k,label,type] of [['name','Brand'],['url','Website'],['cta','Default closing line'],['social','Social handles'],['caption','Caption template','area'],['intro','Intro'],['outro','Outro'],['ink','Text','color'],['bg','Background','color'],['font','Typeface',['sans-serif','serif','monospace']]])field(c,label,brand[k],v=>{brand[k]=v;put('kit',brand)},type,'kit'+k)
+el('p',b,'Set a logo in Media, then save it here.');let r=row(b);btn(r,'Remember project logo',()=>{brand.logo=current.logo;put('kit',brand)});btn(r,'Apply to scenes',()=>edit(()=>applyKit(current)),'applyKit');btn(r,'Remove logo',()=>edit(()=>{delete current.logo;delete brand.logo;put('kit',brand)}))
+el('h3',b,'Start from a template');r=row(b)
+for(let [name,copy] of [['Quiz',['Can you solve it?','One question. Five minutes.','Take the quiz']],['Launch',['Just released','Meet our latest tool','Try it today']],['Tutorial',['Quick tip','Show one useful step','Save for later']]])btn(r,name,()=>{let p=fresh();p.name=name;p.scenes=copy.map(t=>scene(t));applyKit(p);openProject(p)})}
+overlay.push((g,s,u,w,h)=>{let x=assets.get(current.logo)?.x;if(x?.naturalWidth){let scale=Math.min(w*.18/x.naturalWidth,h*.1/x.naturalHeight);g.drawImage(x,w*.07,h*.07,x.naturalWidth*scale,x.naturalHeight*scale)}
+g.fillStyle=s.ink;g.font='bold '+Math.min(w,h)*.034+'px sans-serif';g.fillText(current.watermark||'',w*.07,h*.93,w*.86)})
+
+async function ai(prompt,out,button,options={}){let model;button.disabled=true;try{if(!window.LanguageModel||await LanguageModel.availability(options)!=='available')throw Error('No local model ready. Use the manual tools below.');model=await LanguageModel.create(options);out(await model.prompt(prompt));note('Generated locally · review before using')}catch(e){note(e.message)}finally{model?.destroy();button.disabled=false}}
+pages.Script=b=>{el('h2',b,'Script to scenes');el('p',b,'Paste a script or text from a PDF or article. Each line becomes one scene.')
+let x=field(b,'Brief or script',current.brief||'',v=>change(current,'brief',v),'area','brief');x.rows=6
+let r=row(b),lang=field(r,'Language','English',()=>{},['English','Hindi','Hinglish']),d=field(r,'Total seconds',15,()=>{},'number','duration')
+btn(b,'Draft with device AI',e=>ai('Write 4 short promo scenes in '+lang.value+', one plain line each. Include a hook and CTA. No labels. Brief: '+x.value,t=>{x.value=t;x.oninput()},e.target))
+el('small',b,'  Requires an available browser model. No paid credits.')
+let r2=row(b);btn(r2,'Split sentences',()=>{x.value=x.value.replace(/([.!?।])\s+/g,'$1\n');x.oninput()})
+btn(r2,'Create new storyboard',()=>{let lines=[brand.intro,...x.value.split('\n'),brand.outro||brand.cta].map(t=>t?.trim()).filter(Boolean)
+if(!x.value.trim()||!(+d.value>=lines.length*.25&&+d.value<=300))return note('Enter a script and allow at least 0.25 seconds per scene, up to 300 seconds.')
+let p=fresh();p.name=x.value.trim().slice(0,34);p.scenes=lines.map(t=>scene(t,d.value/lines.length));applyKit(p);openProject(p)},'buildStory').className='hot'}
+
+let audioCtx,mix,tracks=[]
+soundEnd=()=>{playingVideo=false;for(let a of assets.values())if(a.type==='video')a.x.pause();tracks.splice(0).forEach(s=>{try{s.stop()}catch{}})}
+async function prepareSound(){
+let ids=['music','voice'].filter(k=>current[k]);if(!ids.length)return []
+audioCtx??=new AudioContext();await audioCtx.resume()
+return Promise.all(ids.map(async k=>{let a=assets.get(current[k]);if(!a)throw Error('Audio missing. Choose another track.');a.buffer??=await audioCtx.decodeAudioData(await a.file.arrayBuffer());return [k,a.buffer]}))}
+function playAudio(list,t,dest){for(let [k,buffer] of list){let src=audioCtx.createBufferSource(),gain=audioCtx.createGain();gain.gain.value=current[k+'Level']??(k==='music'?.25:1);src.buffer=buffer;src.loop=k==='music';src.connect(gain).connect(dest);if(src.loop||t<buffer.duration){src.start(0,t%buffer.duration);tracks.push(src)}}}
+soundStart=t=>{playingVideo=true;prepareSound().then(list=>{if(playingVideo&&list.length)playAudio(list,clock,audioCtx.destination)}).catch(e=>note(e.message))}
+pages.Audio=b=>{el('h2',b,'Sound & captions')
+el('p',b,'Add music or a voice track in Media. Music loops to fit the clip.')
+for(let k of ['music','voice']){let r=row(b);el('strong',r,k==='music'?'Music':'Voice');el('span',r,assets.get(current[k])?.file.name||'No track');if(current[k]){let x=field(r,'Level (%)',(current[k+'Level']??(k==='music'?.25:1))*100,v=>change(current,k+'Level',+v/100),'range');btn(r,'Remove',()=>{delete current[k];save();show('Audio')})}}
+let r=row(b);btn(r,'Browse audio',()=>show('Media'))
+let rec,leaving=false,stream
+const halt=()=>{if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop())}
+cleanup.push(()=>{leaving=true;halt();window.speechSynthesis?.cancel()})
+btn(r,'Record narration',async e=>{let x=e.target;if(rec?.state==='recording'){halt();return}
+try{x.disabled=true;stream=await navigator.mediaDevices.getUserMedia({audio:true});if(leaving)return halt();rec=new MediaRecorder(stream);let data=[];rec.ondataavailable=e=>data.push(e.data);rec.onstop=()=>{halt();if(!leaving)upload([new File(data,'Narration '+Date.now(),{type:rec.mimeType})])};rec.start();x.textContent='Stop & save to Media'}catch(e){halt();note(e.message)}finally{x.disabled=false}})
+let lang=field(b,'Device speech preview only','English',()=>{},['English','Hindi','Hinglish'])
+btn(b,'Listen to script',()=>{if(!window.speechSynthesis)return note('Speech unavailable');let u=new SpeechSynthesisUtterance(current.scenes.map(s=>s.text).join('. '));u.lang=lang.value==='English'?'en-IN':'hi-IN';speechSynthesis.cancel();speechSynthesis.speak(u)})
+el('h3',b,'Scene subtitles');current.scenes.forEach((s,i)=>field(b,'Scene '+(i+1),s.sub,v=>change(s,'sub',v),'text','sub'+i))}
+overlay.push((g,s,u,w,h)=>{if(s.sub){g.save();g.fillStyle='#111c';g.fillRect(.05*w,h*.77,w*.9,h*.1);g.fillStyle='white';g.font='bold '+Math.min(w,h)*.047+'px sans-serif';g.textAlign='center';g.fillText(s.sub,w/2,h*.835,w*.86);g.restore()}})
+
+const scriptText=()=>current.scenes.map(s=>s.text).join(' ')
+function keywords(t){let counts=new Map();for(let w of t.toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu)||[])if(w.length>3&&!['this','that','with','from','your','have','will','into','more'].includes(w))counts.set(w,(counts.get(w)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k])=>'#'+k).join(' ')}
+pages.Assistant=b=>{el('h2',b,'Caption assistant');el('p',b,'Work from scene text and pasted transcripts. Check generated copy before sharing.')
+btn(row(b),'Analyze scene images',e=>{
+let images=current.scenes.map(s=>assets.get(s.asset)).filter(a=>a?.type==='image').slice(0,6)
+if(!images.length)return note('Add an image background to a scene first.')
+ai([{role:'user',content:[{type:'text',value:'Write a concise English social caption for these images.'},...images.map(a=>({type:'image',value:a.file}))]}],accept,e.target,{expectedInputs:[{type:'text'},{type:'image'}]})})
+btn(row(b),'Transcribe voice track',async e=>{let a=assets.get(current.voice);if(!a)return note('Add a voice track in Media first.')
+try{audioCtx??=new AudioContext();let value=await audioCtx.decodeAudioData(await a.file.arrayBuffer());await ai([{role:'user',content:[{type:'text',value:'Transcribe this speech verbatim.'},{type:'audio',value}]}],t=>{text.value=t;text.oninput()},e.target,{expectedInputs:[{type:'text'},{type:'audio'}]})}catch(err){note(err.message)}})
+let text=field(b,'Context',current.context??scriptText(),v=>change(current,'context',v),'area','contextBox')
+let r=row(b),lang=field(r,'Language','English',()=>{},['English','Hindi','Hinglish']),tone=field(r,'Tone','Natural',()=>{},['Natural','Educational','Playful','Professional']),goal=field(r,'Task','Caption',()=>{},['Caption','Fix grammar','Translate','Hook','Title','Call to action','Three variations','Description'])
+let out=field(b,'Draft',current.caption||'',v=>change(current,'caption',v),'area','suggestion');out.rows=5
+function accept(t){out.value=t;out.oninput()}
+r=row(b);btn(r,'Suggest tags',()=>accept((out.value||text.value)+'\n'+keywords(text.value)),'suggestTags')
+btn(r,'Use device AI',e=>ai(goal.value+' in '+lang.value+' with a '+tone.value+' tone. Return only the result. Source: '+text.value,accept,e.target))
+btn(r,'Use draft in Posts',()=>{accept(out.value);show('Posts')})
+el('small',b,'AI requires a ready browser model. For hosted media analysis, open the studio.')
+btn(row(b),'Fill blank subtitles from scene text',()=>edit(()=>current.scenes.forEach(s=>s.sub||=s.text)),'subtitleAll')}
+
+function download(b,blob,name){let a=el('a',b,'Download '+name+' · '+(blob.size/1048576).toFixed(2)+' MB');a.href=URL.createObjectURL(blob);a.download=name;cleanup.push(()=>URL.revokeObjectURL(a.href));return a}
+pages.Export=b=>{el('h2',b,'Export video');let c=el('canvas',el('div',b,null,'stage'));draw(c,Math.min(.7,total()))
+let x=field(b,'Thumbnail position (s)',.7,v=>draw(c,+v),'range');x.max=total();x.step=.01;x.value=.7
+let r=row(b),res=field(r,'Short side (px)',1080,()=>{},[720,1080,1440,2160]),fps=field(r,'Frames / sec',30,()=>{},[24,30,60]),quality=field(r,'Target Mbps',8,()=>{},[3,8,16,32,50])
+let formats=['video/mp4','video/webm;codecs=vp9','video/webm'].filter(t=>window.MediaRecorder?.isTypeSupported(t))
+let fmt=field(r,'Browser encoder',formats[0],()=>{},formats)
+el('p',b,'Keep this tab visible. Actual frame rate and encoder support depend on your device. Background videos are silent.')
+let result=el('div',b);r=row(b)
+btn(r,'Save thumbnail',()=>{let canvas=el('canvas');draw(canvas,+x.value,+res.value);canvas.toBlob(blob=>{if(blob)download(result,blob,current.name+'.png')})},'thumbnail')
+btn(r,'Render video',async()=>{
+let dialog=el('dialog',document.body),msg=el('p',dialog,'Preparing media…'),cancel=false,rec,stream,frame
+dialog.oncancel=e=>{e.preventDefault();cancel=true};btn(dialog,'Cancel',()=>cancel=true);dialog.showModal()
+const visibility=()=>{if(document.hidden)cancel=true};document.addEventListener('visibilitychange',visibility)
+try{
+if(!formats.length)throw Error('Video encoder unavailable')
+let list=await prepareSound(),canvas=el('canvas'),parts=[]
+for(const s of current.scenes){if(!s.asset)continue;let a=assets.get(s.asset);if(!a)throw Error('Missing background. Reattach in Media.')
+if(a.type==='image')await a.x.decode()
+else if(a.x.readyState<2)await new Promise((ok,no)=>{let timer=setTimeout(()=>no(Error('Video unavailable. Retry after loading.')),5000);a.x.addEventListener('loadeddata',()=>{clearTimeout(timer);ok()},{once:true});a.x.preload='auto';a.x.load()})}
+draw(canvas,0,+res.value);stream=canvas.captureStream(+fps.value)
+if(list.length){mix=audioCtx.createMediaStreamDestination();stream.addTrack(mix.stream.getAudioTracks()[0])}
+rec=new MediaRecorder(stream,{mimeType:fmt.value,videoBitsPerSecond:+quality.value*1e6})
+await new Promise((ok,no)=>{
+rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};rec.onstop=ok;rec.onerror=()=>no(Error('Encoder failed. Try 720p or another format.'))
+rec.start(500);playingVideo=true;if(list.length)playAudio(list,0,mix)
+let start=performance.now()
+function step(){try{let t=(performance.now()-start)/1000
+if(cancel||t>=total()){if(rec.state==='recording')rec.stop();return}
+draw(canvas,t,+res.value);msg.textContent=Math.floor(t/total()*100)+'% · '+Math.ceil(total()-t)+' seconds remaining';frame=requestAnimationFrame(step)}catch(e){no(e)}}step()})
+if(cancel)throw Error('Export interrupted. Keep this tab visible and retry.')
+if(!parts.length)throw Error('No video produced. Try another encoder.')
+let blob=new Blob(parts,{type:rec.mimeType});let a=download(result,blob,current.name+(blob.type.includes('mp4')?'.mp4':'.webm'));let player=el('video',result);player.controls=true;player.src=a.href;note('Video ready · review before publishing')
+}catch(e){note(e.message)}finally{cancelAnimationFrame(frame);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());soundEnd();document.removeEventListener('visibilitychange',visibility);dialog.remove()}
+},'renderClip').className='hot'}
+
+const channels=['Instagram','Facebook','LinkedIn','YouTube','WhatsApp','X','Pinterest','Threads','Telegram','Website']
+let channel=channels[0]
+function draft(k){let text=current.caption||scriptText(),cta=brand.url||'',tags=keywords(text)
+return current.posts[k]??{title:current.name,copy:({
+Instagram:text+'\n\n'+tags,LinkedIn:current.name+'\n\n'+text+'\n'+cta,YouTube:text+'\n'+cta+'\n'+tags,WhatsApp:text.slice(0,200)+' '+cta,X:text.slice(0,220)+' '+cta,Website:current.scenes[0].text+' · '+cta
+})[k]||[brand.caption,text,cta,brand.social].filter(Boolean).join('\n')}}
+function copy(t){navigator.clipboard.writeText(t).then(()=>note('Copied')).catch(()=>note('Select and copy manually.'))}
+pages.Posts=b=>{el('h2',b,'Channel drafts');el('p',b,'Review each version here. Copy your text and upload the export in the publishing studio or share manually.')
+let c=cols(b),l=el('div',c),r=tile(c)
+field(l,'Destination',channel,v=>{channel=v;show('Posts')},channels,'destination')
+let post=draft(channel);el('strong',r,channel+' · Approximate preview')
+let canvas=el('canvas',r);canvas.style.cssText='display:block;max-height:260px;margin:15px auto';draw(canvas,.65)
+let title=el('h3',r,post.title),content=el('p',r,post.copy);content.style.whiteSpace='pre-wrap'
+function update(){current.posts[channel]=post;save();title.textContent=post.title;content.textContent=post.copy;count.textContent=Array.from(post.copy).length+' characters'}
+field(l,'Title',post.title,v=>{post.title=v;update()},'text','postTitle')
+let area=field(l,'Caption',post.copy,v=>{post.copy=v;update()},'area','postCopy');area.rows=7
+let count=el('small',l,Array.from(post.copy).length+' characters')
+let actions=row(l);btn(actions,'Copy caption',()=>copy(post.copy));btn(actions,'Export media',()=>show('Export'));if(pages.Calendar)btn(actions,'Plan post',()=>show('Calendar'))
+let a=el('a',l,'Open publishing studio ↗');a.href='https://cast.aiyugabharat.com';a.target='_blank';a.rel='noopener'
+}
+
+let plans=read('plans',[]),cursor=new Date(),week=false
+const localDate=d=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
+function addDays(d,n){let t=new Date(d);t.setDate(t.getDate()+n);return t}
+function persistPlans(){return put('plans',plans)}
+function duplicate(p){return plans.some(x=>x.id!==p.id&&x.at===p.at&&x.channel===p.channel&&x.copy===p.copy)}
+pages.Calendar=b=>{el('h2',b,'Content calendar');el('p',b,'Local reminders only. Import the calendar file into your calendar app. Posting requires manual review.')
+let r=row(b);field(r,'Channel',channel,v=>channel=v,channels,'planChannel')
+let time=field(r,'Local time · '+Intl.DateTimeFormat().resolvedOptions().timeZone,localDate(new Date(Date.now()+3600000)),()=>{},'datetime-local','planTime')
+let n=field(r,'Daily repeats including today',1,()=>{},'number','repeats');n.min=1;n.max=31
+btn(r,'Add to plan',()=>{if(!time.value||!n.checkValidity()||!+n.value||+new Date(time.value)<=Date.now())return note('Choose a future date and 1–31 days.')
+cursor=new Date(time.value);for(let i=0;i<+n.value;i++){let p={...draft(channel),project:current.id,id:uid(),at:addDays(cursor,i).toISOString(),channel,state:'Planned'};if(!duplicate(p))plans.push(p)}
+persistPlans();show('Calendar')},'addPlan')
+let top=row(b);btn(top,'←',()=>navigate(-1));el('strong',top,cursor.toLocaleDateString(undefined,{month:'long',year:'numeric'}));btn(top,'→',()=>navigate(1))
+function navigate(d){cursor=week?addDays(cursor,d*7):new Date(cursor.getFullYear(),cursor.getMonth()+d,1);show('Calendar')}
+btn(top,week?'Month':'Week',()=>{week=!week;show('Calendar')})
+btn(top,'Export .ics',()=>{let stamp=t=>new Date(t).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
+let data=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AYB Cast//Planner//EN']
+for(let p of plans.filter(x=>x.state==='Planned'))data.push('BEGIN:VEVENT','UID:'+p.id+'@aybcast','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(p.at),'SUMMARY:Review '+p.channel+' post','END:VEVENT')
+download(b,new Blob([data.concat('END:VCALENDAR','').join('\r\n')],{type:'text/calendar'}),'plan.ics')},'ics')
+let start=week?cursor:new Date(cursor.getFullYear(),cursor.getMonth(),1);start=addDays(start,-start.getDay())
+let wrap=el('div',b);wrap.style.overflow='auto';let cal=el('div',wrap,null,'calendar')
+for(let k of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])el('strong',cal,k)
+for(let i=0;i<(week?7:42);i++){let day=addDays(start,i),cell=el('div',cal,day.toLocaleDateString(undefined,{month:'short',day:'numeric'}))
+cell.ondragover=e=>e.preventDefault();cell.ondrop=e=>{e.preventDefault();let p=plans.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(!p||p.state!=='Planned')return;let t=new Date(p.at);t.setFullYear(day.getFullYear(),day.getMonth(),day.getDate());if(+t<Date.now()||duplicate({...p,at:t.toISOString()}))return note('Pick a future day without a duplicate.');p.at=t.toISOString();persistPlans();show('Calendar')}
+for(let p of plans)if(new Date(p.at).toDateString()===day.toDateString()){let x=btn(cell,p.channel+' '+localDate(new Date(p.at)).slice(-5),()=>{if(pages.History)show('History')});x.draggable=p.state==='Planned';x.ondragstart=e=>e.dataTransfer.setData('text/plain',p.id)}}
+}
+
+pages.History=b=>{el('h2',b,'Posting log');el('p',b,'Track results manually after posting. Changing status here never sends a post.')
+if(!plans.length)btn(row(b),'Plan a post',()=>show('Calendar'))
+for(let p of [...plans].sort((a,b)=>b.at.localeCompare(a.at))){let t=tile(b);el('small',t,p.channel+' · '+new Date(p.at).toLocaleString());el('h3',t,p.title);el('p',t,p.copy)
+let r=row(t);field(r,'Recorded status',p.state,v=>{p.state=v;persistPlans()},['Planned','Published','Failed','Cancelled'],'state'+p.id)
+let link=el('a',t,'View published post ↗');link.target='_blank';link.rel='noopener noreferrer'
+function setURL(v){link.hidden=true;link.removeAttribute('href');try{let url=new URL(v);if(url.protocol==='https:'){link.href=url.href;link.hidden=false}}catch{}}
+field(r,'Published URL',p.url,v=>{p.url=v;setURL(v);persistPlans()},'url');setURL(p.url)
+btn(r,'Copy text',()=>copy(p.copy));btn(r,'Reopen as new draft',()=>{let source=projects.find(x=>x.id===p.project);if(!source)return note('Source project unavailable');channel=p.channel;let x=structuredClone(source);x.id=uid();x.posts[channel]={title:p.title,copy:p.copy};openProject(x);show('Posts')})
+}}
+
+pages.Analytics=b=>{el('h2',b,'Performance');el('p',b,'Enter platform figures for posts marked Published in the log. Engagement is likes, comments and shares divided by views.')
+let summary=tile(b),c=cols(b),published=plans.filter(p=>p.state==='Published')
+function report(){summary.replaceChildren();let by={}
+for(let p of published){for(let k of ['All channels',p.channel]){let stats=by[k]??={v:0,e:0};stats.v+=p.views||0;stats.e+=(p.likes||0)+(p.comments||0)+(p.shares||0)}}
+for(let [k,x] of Object.entries(by))el('h3',summary,k+' · '+x.v+' views · '+(x.v?(100*x.e/x.v).toFixed(1)+'%':'—')+' engagement')
+if(!published.length)btn(summary,'Open posting log',()=>show('History'))
+else el('p',summary,'Most viewed · '+[...published].sort((a,b)=>(b.views||0)-(a.views||0))[0].title)}
+for(let p of published){let t=tile(c);el('h3',t,p.channel+' · '+p.title);let r=row(t);for(let k of ['views','likes','comments','shares','followers gained']){let x=field(r,k,p[k]||0,v=>{p[k]=Math.max(0,Math.floor(+v));persistPlans();report()},'number');x.min=0}}
+report()}
+
+init.push(()=>{
+rail.ariaLabel='Creator tools';let ml=btn(bar,'New project',()=>openProject(fresh()),'freshProject')
+ml.className='hot'
+let saved=el('span',bar);saved.style.marginLeft='auto';bar.prepend(saved);saved.after(status)
+const order=['Home','Script','Editor','Media','Audio','Brand','Assistant','Posts','Calendar','History','Analytics','Export']
+for(let name of order)rail.append($('go'+name))
+})
+window.addEventListener('keydown',e=>{if(view!=='Editor'||app.hidden||e.target.matches('input,textarea,select,button')||document.querySelector('dialog[open]'))return
+if(e.code==='Space'){e.preventDefault();$('playClip').click()}
+if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redoEdit':'undoEdit').click()}})
+
+// A 256-colour palette and short literal blocks keep the GIF code width at nine bits.
+function gifFrame(canvas){
+ const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+ const data=[],out=[33,249,4,4,10,0,0,0,44,0,0,0,0,canvas.width&255,canvas.width>>8,canvas.height&255,canvas.height>>8,0,8]
+ let acc=0,bits=0
+ function write(v){acc|=v<<bits;bits+=9;while(bits>=8){data.push(acc&255);bits-=8;acc>>=8}}
+ for(let i=0;i<pixels.length;i+=4){if(i%1000===0)write(256);write((pixels[i]&224)|((pixels[i+1]&224)>>3)|(pixels[i+2]>>6))}
+ write(257);if(bits)data.push(acc)
+ for(let i=0;i<data.length;i+=255)out.push(Math.min(255,data.length-i),...data.slice(i,i+255))
+ out.push(0);return new Uint8Array(out)
+}
+const originalExport=pages.Export
+pages.Export=b=>{
+ originalExport(b)
+ let r=row(b);btn(r,'Export animated GIF',async e=>{
+ if(total()>30||current.scenes.some(s=>assets.get(s.asset)?.type==='video'))return note('GIF supports text and image projects up to 30 seconds.')
+ let c=el('canvas');draw(c,0,216)
+ let head=[71,73,70,56,57,97,c.width&255,c.width>>8,c.height&255,c.height>>8,247,0,0]
+ for(let i=0;i<256;i++)head.push(Math.round((i>>5)*255/7),Math.round(((i>>2)&7)*255/7),(i&3)*85)
+ head.push(33,255,11,...Array.from('NETSCAPE2.0',v=>v.charCodeAt(0)),3,1,0,0,0)
+ let parts=[new Uint8Array(head)],x=e.target;x.disabled=true
+ try{for(let i=0;i<total()*10;i++){if(!x.isConnected)return;draw(c,i/10,216);parts.push(gifFrame(c));if(!(i%4)){note('GIF · '+Math.floor(10*i/total())+'%');await new Promise(requestAnimationFrame)}}
+ parts.push(new Uint8Array([59]));download(b,new Blob(parts,{type:'image/gif'}),current.name+'.gif');note('GIF ready')}finally{x.disabled=false}
+ },'gifExport');el('small',r,'Silent · 10 fps · 216 px short side · text and images up to 30s')
+}
+
+start()})();</script></body></html>
