@@ -5,7 +5,7 @@
 <title>Revision Images · AYB</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
-<script defer src="store.js"></script><script defer src="app.js"></script><script defer src="auth.js"></script>
+<script defer src="ink.js"></script><script defer src="store.js"></script><script defer src="app.js"></script><script defer src="auth.js"></script>
 </head><body>
 <header><img src="icon.svg" width="34" alt=""><h1>AYB Revision Images</h1>
 <button id="drive">Connect Google Drive</button><button id="sync" title="Sync now" hidden>↻ Sync</button>
@@ -75,7 +75,18 @@
 </form></dialog>
 <dialog id="viewer">
 <div class="row"><strong id="caption" class="grow"></strong><button id="edit">Edit</button><button id="copy">Copy</button><button id="download">Download</button><button id="removeOne" hidden>Remove from device</button><button id="delete">Delete</button><button data-close title="Close">✕</button></div>
-<div id="stage"><img id="photo" draggable="false" alt=""></div>
+<div class="row" id="tools" role="toolbar" aria-label="Handwriting">
+<button id="moveTool" aria-pressed="true">Pan</button>
+<button id="penTool" aria-pressed="false">Pen</button>
+<button id="eraseTool" aria-pressed="false">Eraser</button>
+<input id="inkColor" aria-label="Pen color" title="Pen color" type="color" value="#ff4141">
+<label class="row">Size <input id="inkSize" type="range" min="1" max="16" value="3"><output id="inkWidth">3</output></label>
+<button id="undoInk" disabled>Undo</button>
+<button id="resetInk" disabled>Discard</button>
+<small id="inkState" role="status"></small>
+<button id="saveInk" disabled>Save</button>
+</div>
+<div id="stage"><img id="photo" draggable="false" alt=""><canvas id="ink" aria-hidden="true"></canvas></div>
 <div class="row"><button id="prev" title="Previous">‹</button><button id="minus" title="Zoom out">−</button><span id="scale"></span><button id="plus" title="Zoom in">＋</button><button id="fit">Fit</button><button id="actual" title="Actual size">1:1</button><button id="next" title="Next">›</button></div></dialog>
 <script defer src="viewer.js"></script>
 <script defer src="drive.js"></script><script defer src="sync.js"></script><script defer src="backup.js"></script>

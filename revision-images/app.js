@@ -134,6 +134,7 @@ $('categoryForm').onsubmit=guard(async e=>{
  if($('editor').open){$('choice').value=name;choose()}
  else notify('Subject saved')
 })
+let editingOriginal=null
 let manualNumbers=[],previewURLs=[]
 function resetBatch(){
  for(const url of previewURLs)URL.revokeObjectURL(url)
@@ -255,7 +256,7 @@ async function preview(file){
  $('save').disabled=false
 }
 function edit(row,file){
- editing=row
+ editing=row;editingOriginal=row?file:null
  const s=row?.source
  $('source').value=s?.kind||''
  $('examYear').value=s?.year||''
@@ -299,7 +300,8 @@ $('entry').onsubmit=guard(async e=>{
   const source=readSource(),items=[],group=batch.slice(),date=$('date').value,now=Date.now()
   for(const [i,file] of group.entries()){
    const n=serials[i]
-   items.push({id:code+n,code,num:n,date,source,updated:now+group.length-1-i,file,thumb:await thumbnail(file)})
+   const ink=file===editingOriginal?editing?.ink:undefined
+   items.push({id:code+n,code,num:n,date,source,ink,updated:now+group.length-1-i,file,thumb:await thumbnail(file,ink)})
   }
   check($('editor').open&&attempt===previewToken,'Selection changed. Please save again.')
   await commit(items,editing?[editing.id]:[])

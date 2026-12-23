@@ -106,7 +106,7 @@ async function reconcile(state,before,download){
   const hidden=old?.evicted&&!download
   let file=hidden?null:old?await original(old.id):null
   if(!hidden&&!file)file=await fetchOriginal(item)
-  items.push({...item,evicted:!!hidden,file,thumb:old?.thumb||await thumbnail(file)})
+  items.push({...item,evicted:!!hidden,file,thumb:old?.thumb||await thumbnail(file,item.ink)})
   const folder=await d.folder([item.code]),name=item.id+'.'+extension(item.type)
   if(meta.name!==name||meta.parents?.[0]!==folder){
    const params=meta.parents?.[0]===folder?{}:{addParents:folder,removeParents:meta.parents.join(',')}

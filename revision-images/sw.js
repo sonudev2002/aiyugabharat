@@ -1,6 +1,6 @@
 const prefix='ayb-revision-images-shell-'
-const cacheName=prefix+'2'
-const assets=['./','index.html','backup.js','sync.js','drive.js','auth.js','store.js','app.js','viewer.js','style.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']
+const cacheName=prefix+'3'
+const assets=['./','index.html','backup.js','sync.js','drive.js','auth.js','ink.js','store.js','app.js','viewer.js','style.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)))
 })

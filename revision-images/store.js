@@ -32,7 +32,8 @@ function validate(cats,items){
   check(!names.has(name.trim().toLowerCase()),'Subject name already exists.')
   names.add(name.trim().toLowerCase())
  }
- for(const {id,code,num,date,updated,source:s} of items){
+ for(const {id,code,num,date,updated,ink,source:s} of items){
+  check(validInk(ink),'Invalid handwriting data.')
   if(s!=null){
    if(s.kind==='pyq')check(Number.isInteger(s.year)&&s.year>=1900&&s.year<=9999&&['Shift 1','Shift 2','Shift 3','Single shift','Unknown'].includes(s.shift),'Enter a four-digit year and select a shift.')
    else check(s.kind==='mock'&&typeof s.company==='string'&&s.company.trim()&&s.company.length<=60&&Number.isSafeInteger(s.number)&&s.number>0,'Enter a company and positive mock number.')
@@ -51,10 +52,10 @@ async function commit(add=[],remove=[],cats=subjects,remote=null){
  const pending=remote?[]:[...queue]
  if(!remote){
   for(const row of add){
-   const {id,uuid,code,num,date,source,updated,file}=row
+   const {id,uuid,code,num,date,source,ink,updated,file}=row
    const parent=rows.find(x=>x.uuid===uuid)?.rev
    row.rev=crypto.randomUUID()
-   pending.push({rev:row.rev,parent,uuid,code,num,date,source,updated,file})
+   pending.push({rev:row.rev,parent,uuid,code,num,date,source,ink,updated,file})
   }
   for(const id of remove){
    const old=rows.find(x=>x.id===id)
@@ -87,12 +88,13 @@ async function decode(file){
  img.src=URL.createObjectURL(file)
  try{await img.decode();return img}finally{URL.revokeObjectURL(img.src)}
 }
-async function thumbnail(file){
+async function thumbnail(file,ink){
  const img=await decode(file), canvas=document.createElement('canvas')
  const scale=Math.min(1,960/Math.max(img.width,img.height))
  canvas.width=Math.max(1,Math.round(img.width*scale))
  canvas.height=Math.max(1,Math.round(img.height*scale))
  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+ overlayInk(canvas,img,ink)
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Thumbnail failed')),'image/webp',.9))
 }
 
