@@ -125,6 +125,26 @@
     "caseStudyUrl": ""
   },
   {
+    "name": "Revision Images",
+    "description": "Keep revision screenshots and notes together. Filter by subject, source or date, study offline and sync with Google Drive.",
+    "category": "Productivity",
+    "status": "Prototype",
+    "technologies": [
+      "JavaScript",
+      "IndexedDB",
+      "Service Worker"
+    ],
+    "tags": [
+      "AYB",
+      "Revision",
+      "GATE"
+    ],
+    "demoUrl": "https://aiyugabharat.com/revision-images/",
+    "githubUrl": "",
+    "youtubeUrl": "",
+    "caseStudyUrl": ""
+  },
+  {
     "name": "Image Gallery",
     "description": "Paste, organize and find study images by subject, serial number and date. Browse offline and back up your originals.",
     "category": "Productivity",
@@ -488,3 +508,4 @@
     "caseStudyUrl": ""
   }
 ]
+

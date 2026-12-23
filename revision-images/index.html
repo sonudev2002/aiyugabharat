@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243e">
+<title>Revision Images · AYB</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<script defer src="store.js"></script><script defer src="app.js"></script><script defer src="auth.js"></script>
+</head><body>
+<header><img src="icon.svg" width="34" alt=""><h1>AYB Revision Images</h1>
+<button id="drive">Connect Google Drive</button><button id="sync" title="Sync now" hidden>↻ Sync</button>
+<button id="theme" aria-label="Switch theme" title="Switch light or dark mode">☾</button>
+<button id="more" aria-label="Revision options" title="Revision options">•••</button>
+<button id="add" class="primary">＋ Add Image</button></header>
+<form id="filters">
+<input id="query" type="search" placeholder="ID, subject or source" aria-label="Search image ID, subject or source">
+<select id="subject" aria-label="Filter by subject"></select>
+<select id="sourceFilter" aria-label="Filter by source"><option value="">All sources</option><option value="pyq">PYQ</option><option value="mock">Mock</option><option value="none">No source</option></select>
+<input id="serial" placeholder="Serial  1–5" aria-label="Serial number or range">
+<button type="button" id="dates">Any date ▾</button>
+<select id="sort" title="Updated sorts by the last change" aria-label="Sort"><option>Updated</option><option>Newest</option><option>Oldest</option><option>Serial ↑</option><option>Serial ↓</option></select>
+<button type="button" id="reset">Reset</button>
+</form>
+<main><div class="row summary"><strong id="count"></strong><small id="status" aria-live="polite"></small><span class="grow"></span>
+<label class="row">Size <input type="range" id="size" min="135" max="480" aria-label="Thumbnail size"></label></div>
+<section id="grid"></section>
+<button id="empty" hidden><img src="icon.svg" width="52" alt=""><strong>Paste or drop a revision image</strong><span>Ctrl + V or click to browse</span></button>
+<p id="local"><span id="privacy">Saved only in this browser on this device.</span> <button id="backupLink">Back up images</button></p></main>
+<dialog id="calendar"><h2>Date filter</h2><label>Date or start date<input type="date" id="start"></label><label>End date (optional)<input type="date" id="end"></label><div class="actions"><button id="clearDate">Clear</button><button class="primary" data-close>Done</button></div></dialog>
+<dialog id="options"><h2>Revision options</h2>
+<div id="account"></div>
+<button id="authorize">Connect Google Drive</button>
+<div id="connected" hidden>
+<button id="syncNow">Sync Now</button><button id="switch">Switch account</button>
+<button id="offlineAll">Download all for offline use</button>
+<button id="removeAll">Remove synced originals from this device</button>
+<button id="disconnect">Disconnect Google Drive</button>
+</div>
+<small id="usage"></small>
+<button id="install" hidden>Install Revision Images</button>
+<button id="manage">Manage subjects</button><button id="export">Export ZIP backup</button><button id="import">Import ZIP backup</button><input type="file" id="archive" hidden accept=".zip">
+<p>Back up before clearing browser data or changing devices. Import keeps existing IDs and skips duplicates.</p>
+<div class="actions"><button data-close>Close</button></div></dialog>
+<dialog id="categories"><form id="categoryForm">
+<h2>Custom subjects</h2><select id="custom" aria-label="Custom subject"></select>
+<label>Subject name<input required maxlength="80" id="name"></label>
+<label>Subject code<input required maxlength="12" pattern="[a-zA-Z]+" id="code" placeholder="Letters only"></label>
+<p>Changing a code updates its image IDs.</p>
+<div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save subject</button></div></form></dialog>
+<dialog id="editor"><form id="entry">
+<div class="row"><h2 id="title"></h2><strong id="badge"></strong></div>
+<button type="button" id="drop"><img hidden id="preview" alt="Preview"><span id="hint"></span></button>
+<input type="file" hidden multiple id="picker" accept="image/png,image/jpeg,image/webp">
+<input hidden type="file" id="camera" capture="environment" accept="image/*"><button id="capture" type="button">Use camera</button>
+<div class="row"><label class="grow">Subject<input type="search" autocomplete="off" id="choice" list="subjects" required placeholder="Search subject or code"></label>
+<datalist id="subjects"></datalist><button type="button" id="newCat" title="Add subject">＋</button></div>
+<div class="row"><label>Code<input id="readCode" readonly></label><label>Serial<input id="num" type="number" min="1" required></label><label class="grow">Date<input type="date" id="date" required></label></div>
+<label>Source<select id="source"><option value="">Not specified</option><option value="pyq">PYQ · Previous year question</option><option value="mock">Mock test</option></select></label>
+<div class="sourceFields" id="pyqFields" hidden>
+<label>Exam year<input id="examYear" type="number" min="1900" max="9999" placeholder="2025" inputmode="numeric" required disabled></label>
+<label>Shift<select id="examShift" required disabled><option value="">Select shift</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option><option>Single shift</option><option>Unknown</option></select></label>
+</div>
+<div class="sourceFields" id="mockFields" hidden>
+<label>Company<input id="company" list="companies" placeholder="MADE EASY" maxlength="60" required disabled></label>
+<datalist id="companies"><option value="MADE EASY"><option value="GO Classes"><option value="ACE Academy"></datalist>
+<label>Mock number<input id="mockNum" type="number" inputmode="numeric" min="1" placeholder="5" required disabled></label>
+</div>
+<div class="actions"><button data-close type="button">Cancel</button><button id="save" class="primary">Save</button></div>
+</form></dialog>
+<dialog id="viewer">
+<div class="row"><strong id="caption" class="grow"></strong><button id="edit">Edit</button><button id="copy">Copy</button><button id="download">Download</button><button id="removeOne" hidden>Remove from device</button><button id="delete">Delete</button><button data-close title="Close">✕</button></div>
+<div id="stage"><img id="photo" draggable="false" alt=""></div>
+<div class="row"><button id="prev" title="Previous">‹</button><button id="minus" title="Zoom out">−</button><span id="scale"></span><button id="plus" title="Zoom in">＋</button><button id="fit">Fit</button><button id="actual" title="Actual size">1:1</button><button id="next" title="Next">›</button></div></dialog>
+<script defer src="viewer.js"></script>
+<script defer src="drive.js"></script><script defer src="sync.js"></script><script defer src="backup.js"></script>
+<div id="toast" role="status" hidden></div>
+</body></html>
+
