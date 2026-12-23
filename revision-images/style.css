@@ -77,14 +77,13 @@ dialog .row{align-items:end}
 }
 @media(max-width:410px){header h1{flex-basis:36%}}
 
-.sourceFields{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}
 .card small{display:block;color:var(--muted);padding:0 11px 11px;text-align:left;overflow-wrap:anywhere}
 #caption{overflow-wrap:anywhere;min-width:0}
-#filters #sourceFilter{flex:1.35}
+#filters #pdfOpen{flex:1.35}
 @media(max-width:850px){
  #filters #query{grid-column:span 2}
  #filters #subject{grid-column:span 2}
- #filters #sourceFilter{grid-row:1;grid-column:3}
+ #filters #pdfOpen{grid-row:1;grid-column:3}
  #filters #serial{grid-row:2;grid-column:3}
 }
 @media(max-width:420px){header{flex-wrap:wrap;gap:6px}header h1{min-width:0;flex:1}}
@@ -160,3 +159,8 @@ header .primary{background:#ffdb85;color:#172d45}
 }
 @media(max-width:340px){#viewer{--unit:29px}}
 @media(max-height:400px){#viewer[data-dock=right] #tools{--unit:clamp(24px,calc((100dvh - 94px)/9),32px)}}
+#pdfDialog{grid-template-columns:minmax(0,1fr)}
+#pdfList{max-height:36dvh;overflow:auto}
+#pdfList label{display:flex;align-items:center;gap:10px;padding:9px 4px;cursor:pointer;overflow-wrap:anywhere}
+#pdfList input{width:18px;height:18px;flex:none;accent-color:var(--accent);padding:0}
+#pdfOpen{color:var(--accent)}

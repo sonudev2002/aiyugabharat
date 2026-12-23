@@ -13,9 +13,9 @@
 <button id="more" aria-label="Revision options" title="Revision options">•••</button>
 <button id="add" class="primary">＋ Add Image</button></header>
 <form id="filters">
-<input id="query" type="search" placeholder="ID, subject or source" aria-label="Search image ID, subject or source">
+<input id="query" type="search" placeholder="ID or subject" aria-label="Search image ID or subject">
 <select id="subject" aria-label="Filter by subject"></select>
-<select id="sourceFilter" aria-label="Filter by source"><option value="">All sources</option><option value="pyq">PYQ</option><option value="mock">Mock</option><option value="none">No source</option></select>
+<button type="button" id="pdfOpen">Export PDF</button>
 <input id="serial" placeholder="Serial  1–5" aria-label="Serial number or range">
 <button type="button" id="dates">Any date ▾</button>
 <select id="sort" title="Updated sorts by the last change" aria-label="Sort"><option>Updated</option><option>Newest</option><option>Oldest</option><option>Serial ↑</option><option>Serial ↓</option></select>
@@ -61,16 +61,6 @@
 <div id="orderList" aria-label="Image order"></div>
 </section>
 <small id="numberError" role="alert" hidden></small>
-<label>Source<select id="source"><option value="">Not specified</option><option value="pyq">PYQ · Previous year question</option><option value="mock">Mock test</option></select></label>
-<div class="sourceFields" id="pyqFields" hidden>
-<label>Exam year<input id="examYear" type="number" min="1900" max="9999" placeholder="2025" inputmode="numeric" required disabled></label>
-<label>Shift<select id="examShift" required disabled><option value="">Select shift</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option><option>Single shift</option><option>Unknown</option></select></label>
-</div>
-<div class="sourceFields" id="mockFields" hidden>
-<label>Company<input id="company" list="companies" placeholder="MADE EASY" maxlength="60" required disabled></label>
-<datalist id="companies"><option value="MADE EASY"><option value="GO Classes"><option value="ACE Academy"></datalist>
-<label>Mock number<input id="mockNum" type="number" inputmode="numeric" min="1" placeholder="5" required disabled></label>
-</div>
 <div class="actions"><button data-close type="button">Cancel</button><button id="save" class="primary">Save</button></div>
 </form></dialog>
 <dialog id="viewer" data-dock="right">
@@ -105,6 +95,16 @@
 </section>
 </dialog>
 <script defer src="viewer.js"></script>
+<dialog id="pdfDialog" aria-labelledby="pdfTitle">
+<h2 id="pdfTitle">Export PDF</h2>
+<label>Include<select id="pdfMode"><option value="single">Single subject</option><option value="multiple">Multiple subjects</option><option value="all">All subjects</option></select></label>
+<select id="pdfSingle" aria-label="Subject to export"></select>
+<div id="pdfList" hidden></div>
+<small>All saved images on this device for the chosen subjects, in serial order. One image per page, including saved writing.</small>
+<strong id="pdfCount" role="status"></strong>
+<div class="actions"><button id="pdfCancel">Cancel</button><button id="pdfSave" class="primary">Download PDF</button></div>
+</dialog>
+<script defer src="pdf.js"></script>
 <script defer src="drive.js"></script><script defer src="sync.js"></script><script defer src="backup.js"></script>
 <div id="toast" role="status" hidden></div>
 </body></html>
