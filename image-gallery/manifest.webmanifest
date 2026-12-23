@@ -1,5 +1,5 @@
 {
- "name":"AYB Image Gallery","short_name":"Image Gallery","id":"./","start_url":"./","scope":"./",
+ "name":"AYB Image Gallery","short_name":"Image Gallery","id":"/image-gallery/","start_url":"/image-gallery/","scope":"/image-gallery/",
  "display":"standalone","background_color":"#f4f7fa","theme_color":"#10243e",
  "icons":[
   {"src":"icon-192.png","sizes":"192x192","type":"image/png"},

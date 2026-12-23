@@ -1,8 +1,14 @@
 const prefix='ayb-image-gallery-shell-'
-const cacheName=prefix+'7'
-const assets=['./','index.html','backup.js','sync.js','drive.js','auth.js','store.js','app.js','ink.js','viewer.js','style.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']
+const cacheName=prefix+'9'
+const assets=['./','index.html','backup.js','sync.js','drive.js','auth.js','store.js','app.js','ink.js','viewer.js','style.css','manifest.webmanifest?v=2','icon.svg','icon-192.png','icon-512.png']
 self.addEventListener('install',e=>{
- e.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)))
+ e.waitUntil((async()=>{
+  const cache=await caches.open(cacheName)
+  // Revalidate the whole shell before replacing a previous offline version.
+  await cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))
+  // Existing documents keep their unsaved work. Next navigation gets the update.
+  await self.skipWaiting()
+ })())
 })
 self.addEventListener('activate',e=>{
  e.waitUntil((async()=>{

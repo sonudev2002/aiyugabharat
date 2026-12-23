@@ -1,5 +1,5 @@
 {
- "name":"AYB Revision Images","short_name":"Revision Images","id":"./","start_url":"./","scope":"./",
+ "name":"AYB Revision Images","short_name":"Revision Images","id":"/revision-images/","start_url":"/revision-images/","scope":"/revision-images/",
  "display":"standalone","background_color":"#f4f7fa","theme_color":"#10243e",
  "icons":[
   {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
