@@ -8,7 +8,7 @@ function paint(){
 function frame(){
  const side=viewer.dataset.dock==='right'
  const right=side?$('tools').offsetWidth+16:8
- const top=$('viewBar').offsetHeight+16,bottom=side?8:$('tools').offsetHeight+16
+ const top=8,bottom=side?8:stage.clientHeight-$('tools').offsetTop+8
  const b=bounds(photo.naturalWidth,photo.naturalHeight,allLines())
  return {b,dx:(8-right)/2,dy:(top-bottom)/2,
  fit:Math.min(1,Math.max(1,stage.clientWidth-8-right)/b.w,Math.max(1,stage.clientHeight-top-bottom)/b.h)}

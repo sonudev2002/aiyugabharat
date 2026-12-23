@@ -65,18 +65,7 @@
 </form></dialog>
 <dialog id="viewer" data-dock="right">
 <div id="stage"><img id="photo" draggable="false" alt=""><canvas id="ink" aria-hidden="true"></canvas></div>
-<div id="viewBar"><strong id="caption"></strong><small id="inkState" role="status"></small><div id="viewNav"><button id="prev" type="button" title="Previous image" aria-label="Previous image" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-<button id="next" type="button" title="Next image" aria-label="Next image" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-<button id="minus" type="button" title="Zoom out" aria-label="Zoom out" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-<button id="actual" title="Actual size" aria-label="Actual size"><span id="scale"></span></button><button id="plus" type="button" title="Zoom in" aria-label="Zoom in" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-<button id="fit" type="button" title="Fit image and writing" aria-label="Fit image and writing" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg></button>
-</div><button id="moreImage" type="button" title="Image options" aria-label="Image options" aria-expanded="false" aria-controls="imageMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button>
-<button id="closeImage" type="button" title="Close image" aria-label="Close image" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</div><div id="imageMenu" hidden>
-<button id="edit">Edit image details</button><button id="copy">Copy saved image</button>
-<button id="download">Download saved image</button><button id="removeOne" hidden>Remove from device</button>
-<button id="resetInk" disabled>Discard unsaved changes</button><button id="delete">Delete image</button></div>
-<div id="tools" role="group" aria-label="Writing tools">
+<div id="tools" role="group" aria-label="Image and writing tools">
 <button id="position" type="button" title="Move toolbar to bottom" aria-label="Move toolbar to bottom" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 15h18"/></svg></button>
 <button id="moveTool" type="button" title="Pan and swipe" aria-label="Pan and swipe" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
 <button id="penTool" type="button" title="Pen" aria-label="Pen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16L16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4M4 16l4 4"/></svg></button>
@@ -86,7 +75,21 @@
 <button id="redoInk" type="button" title="Redo" aria-label="Redo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l6 6-6 6m6-6H10a6 6 0 0 0-6 6v3"/></svg></button>
 <button id="clearInk" type="button" title="Clear all handwriting" aria-label="Clear all handwriting" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 5 5-5 4H4zM12 14L21 3M4 3v6M1 6h6M19 15v6m-3-3h6"/></svg></button>
 <button id="saveInk" type="button" title="Save writing" aria-label="Save writing" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-7h10v7"/></svg></button>
+<button id="prev" type="button" title="Previous image" aria-label="Previous image" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="next" type="button" title="Next image" aria-label="Next image" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button id="minus" type="button" title="Zoom out" aria-label="Zoom out" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button id="actual" title="Actual size" aria-label="Actual size"><span id="scale"></span></button>
+<button id="plus" type="button" title="Zoom in" aria-label="Zoom in" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+<button id="fit" type="button" title="Fit image and writing" aria-label="Fit image and writing" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg></button>
+<button id="moreImage" type="button" title="Image options" aria-label="Image options" aria-expanded="false" aria-controls="imageMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button>
+<button id="closeImage" type="button" title="Close image" aria-label="Close image" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<span role="status" id="inkState"></span>
 </div>
+<div id="imageMenu" hidden>
+<strong id="caption"></strong>
+<button id="edit">Edit image details</button><button id="copy">Copy saved image</button>
+<button id="download">Download saved image</button><button id="removeOne" hidden>Remove from device</button>
+<button id="resetInk" disabled>Discard unsaved changes</button><button id="delete">Delete image</button></div>
 <section id="brushPanel" hidden>
 <strong>Pen color</strong>
 <div id="palette"></div>
