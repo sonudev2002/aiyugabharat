@@ -58,7 +58,7 @@ async function acceptToken(response){
  token=response.access_token;expiry=Date.now()+1000*(response.expires_in-30)
  clearTimeout(expiryTimer)
  expiryTimer=setTimeout(()=>{token='';accountUI()},Math.max(0,expiry-Date.now()))
- confirmed=false;lastError=''
+ confirmed=false;lastError='';fullScan=true
  $('options').close();$('reset').click();fillSubjects();render();accountUI()
  if(typeof schedule==='function')schedule(0)
 }

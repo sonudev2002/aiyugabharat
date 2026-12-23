@@ -1,5 +1,5 @@
 const prefix='ayb-revision-images-shell-'
-const cacheName=prefix+'6'
+const cacheName=prefix+'7'
 const assets=['./','index.html','backup.js','sync.js','drive.js','auth.js','ink.js','store.js','app.js','pdf.js','viewer.js','style.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']
 self.addEventListener('install',e=>{
  e.waitUntil((async()=>{
