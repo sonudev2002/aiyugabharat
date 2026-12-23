@@ -90,11 +90,7 @@ async function decode(file){
 }
 async function thumbnail(file,ink){
  const img=await decode(file), canvas=document.createElement('canvas')
- const scale=Math.min(1,960/Math.max(img.width,img.height))
- canvas.width=Math.max(1,Math.round(img.width*scale))
- canvas.height=Math.max(1,Math.round(img.height*scale))
- canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
- overlayInk(canvas,img,ink)
+ compose(canvas,img,ink,960)
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Thumbnail failed')),'image/webp',.9))
 }
 
