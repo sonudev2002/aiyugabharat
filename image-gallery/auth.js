@@ -60,7 +60,7 @@ async function acceptToken(response){
  expiryTimer=setTimeout(()=>{token='';accountUI()},Math.max(0,expiry-Date.now()))
  confirmed=false;lastError=''
  $('options').close();$('reset').click();fillSubjects();render();accountUI()
- if(typeof synchronize==='function')synchronize()
+ if(typeof schedule==='function')schedule(0)
 }
 function editingActive(){return !!document.querySelector('dialog[open]:not(#options)')}
 const authorize=guard(async()=>{
@@ -81,7 +81,7 @@ const authorize=guard(async()=>{
   })
   check(!busy,'Please retry after sync.')
   await acceptToken(response)
- }finally{authenticating=false}
+ }finally{authenticating=false;if(uploadRequested&&authorized())schedule(0)}
 })
 $('drive').onclick=()=>authorized()?$('more').click():authorize()
 $('authorize').onclick=$('switch').onclick=authorize
@@ -94,3 +94,4 @@ $('disconnect').onclick=guard(()=>{
 window.addEventListener('storage',e=>{
  if(e.key===accountKey||e.key==='aybGuest')location.reload()
 })
+

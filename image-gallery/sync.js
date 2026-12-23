@@ -1,15 +1,26 @@
+let uploadRequested=false,waitingForClose=false
 let retryTimer,failures=0,lastError='',confirmed=false
 function showStatus(){
- const status=!navigator.onLine?'⚪ Offline':!account?'':busy?'🔵 Syncing':!authorized()?'🟡 Reconnect':lastError?'🔴 Sync failed':queue.length||!confirmed?'🟠 Pending':'🟢 Synced'
+ const status=!navigator.onLine?'⚪ Offline':!account?'Local only':busy?'🔵 Syncing':!authorized()?'🟡 Reconnect':lastError?'🔴 Sync failed':queue.length||!confirmed?'🟠 Pending':'🟢 Synced'
  const last=cloud.last?new Date(cloud.last).toLocaleString():'Never'
- $('status').textContent=status+(account&&cloud.last?' · '+new Date(cloud.last).toLocaleTimeString():'')
+ const pending=queue.length?' · '+queue.length+' pending':''
+ $('status').textContent=status+pending+(account&&cloud.last?' · Last sync '+new Date(cloud.last).toLocaleTimeString():'')
  $('status').title=lastError||'Last sync: '+last
  if(account)$('account').textContent=account.email+' · '+queue.length+' pending · Last sync: '+last+(lastError?' · '+lastError:'')
 }
-function schedule(delay=600){
+// A local transaction already persisted the changes. Keep a follow-up
+// request even if a previous Drive request is still in flight.
+function requestUpload(){
+ uploadRequested=true
+ lastError=''
+ confirmed=false
+ showStatus()
+ if(!busy)schedule(0)
+}
+function schedule(delay=0){
  confirmed=false;showStatus()
  clearTimeout(retryTimer)
- if(account&&authorized())retryTimer=setTimeout(synchronize,delay)
+ if(account&&authorized()&&navigator.onLine)retryTimer=setTimeout(synchronize,delay)
 }
 async function digest(file){
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))
@@ -109,7 +120,8 @@ async function reconcile(state,before,download){
    await drive.patch(f.id,{trashed:true});delete state.files[f.id]
   }
  }
- check(revision===before&&!editingActive(),'Local changes pending. Retrying.')
+ if(revision!==before){uploadRequested=true;return}
+ if(editingActive()){waitingForClose=true;return}
  const conflicts=items.some(i=>i.uuid!==state.events[i.rev].uuid||i.num!==state.events[i.rev].num)
  state.last=Date.now()
  await commit(items,rows.map(x=>x.id),cats,state)
@@ -118,37 +130,51 @@ async function reconcile(state,before,download){
  if(conflicts)notify('Both versions kept. Conflicting IDs were renumbered.')
 }
 async function synchronize(download=false){
- if(busy||!account||!navigator.onLine||!authorized()||editingActive()){
+ if(busy||authenticating||!account||!navigator.onLine||!authorized()){
   accountUI();return
  }
+ if(editingActive()&&!queue.length){waitingForClose=true;return}
  clearTimeout(retryTimer)
+ uploadRequested=false
+ waitingForClose=false
  busy=true;confirmed=false;lastError='';showStatus()
  try{
   const before=revision,changes=queue.slice()
   const state=structuredClone({files:{},events:{},...cloud})
   const changed=await pull(state)
-  check(revision===before,'Local gallery changed.')
+  if(revision!==before){uploadRequested=true;return}
   await push(state,changes)
   if(changes.length){
    await pull(state)
    check(changes.every(e=>state.events[e.rev]),'Waiting for Drive confirmation.')
   }
+  // Upload while a viewer/editor is open, but never replace its local rows.
+  if(revision!==before){uploadRequested=true;return}
+  if(editingActive()){waitingForClose=true;return}
   if(changed||changes.length||download===true||!cloud.cursor)await reconcile(state,before,download===true)
   else{
    check(revision===before,'New local changes.')
    state.last=Date.now()
    await commit([],[],subjects,state)
   }
-  confirmed=!queue.length;failures=0
+  confirmed=!waitingForClose&&!uploadRequested&&!queue.length;failures=0
  }catch(err){
   lastError=err.message;failures++
   if(authorized())schedule(Math.min(300000,2000*2**Math.min(8,failures)))
- }finally{busy=false;accountUI()}
+ }finally{
+  busy=false
+  accountUI()
+  if(uploadRequested)schedule(0)
+ }
 }
 $('sync').onclick=$('syncNow').onclick=()=>authorized()?synchronize():authorize()
 $('offlineAll').onclick=()=>authorized()?synchronize(true):authorize()
-window.addEventListener('online',()=>schedule(100))
+window.addEventListener('online',()=>schedule(0))
+window.addEventListener('beforeunload',e=>{
+ if(account&&queue.length){e.preventDefault();e.returnValue=true}
+})
 window.addEventListener('offline',showStatus)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(150)})
-document.addEventListener('close',()=>{if(queue.length)schedule()},true)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(0)})
+document.addEventListener('close',()=>{if(!editingActive()&&(waitingForClose||queue.length)&&!busy)schedule(0)},true)
 setInterval(()=>{if(!document.hidden&&navigator.onLine&&!authenticating&&!lastError)synchronize()},60000)
+

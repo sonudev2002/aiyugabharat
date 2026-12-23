@@ -211,7 +211,7 @@ $('entry').onsubmit=guard(async e=>{
   await commit(items,editing?[editing.id]:[])
   localStorage['last-'+db.name]=code
   $('editor').close();render()
-  notify((items.length>1?items.length+' images':id)+' saved'+(visible.some(x=>x.id===id)?'':' · Hidden by filters'))
+  notify((items.length>1?items.length+' images':id)+' saved on device · '+(!account?'Connect Google Drive':!navigator.onLine?'Waiting for internet':!authorized()?'Reconnect to sync':'Queued for Drive')+(visible.some(x=>x.id===id)?'':' · Hidden by filters'))
  }finally{$('save').disabled=false}
 })
 window.addEventListener("DOMContentLoaded",guard(async()=>{

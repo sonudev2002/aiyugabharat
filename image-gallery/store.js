@@ -45,6 +45,7 @@ function validate(cats,items){
 }
 // Compare revisions inside the write transaction so another tab cannot overwrite changes.
 async function commit(add=[],remove=[],cats=subjects,remote=null){
+ const expectedRevision=revision
  validate(cats,[...rows.filter(x=>!remove.includes(x.id)),...add])
  add=add.map((row,i)=>({...row,uuid:row.uuid||rows.find(x=>x.id===remove[i])?.uuid||crypto.randomUUID()}))
  const pending=remote?[]:[...queue]
@@ -70,14 +71,14 @@ async function commit(add=[],remove=[],cats=subjects,remote=null){
   t.onabort=()=>reject(t.error||Error('Gallery changed in another tab. Reload and retry.'))
   const r=settings.get('state')
   r.onsuccess=()=>{
-   if((r.result?.revision||0)!==revision)return t.abort()
+   if((r.result?.revision||0)!==expectedRevision)return t.abort()
    for(const id of remove){cards.delete(id);files.delete(id)}
    for(const {file,...card} of add){cards.put(card,card.id);if(file)files.put(file,card.id)}
-   settings.put({subjects:cats,cloud:remote||cloud,queue:pending,revision:revision+1},'state')
+   settings.put({subjects:cats,cloud:remote||cloud,queue:pending,revision:expectedRevision+1},'state')
   }
  })
  await reload()
- if(!remote&&typeof schedule==="function")schedule()
+ if(!remote&&typeof requestUpload==="function")requestUpload()
 }
 function nextNumber(code){return rows.reduce((n,x)=>x.code===code?Math.max(n,x.num+1):n,1)}
 async function decode(file){
