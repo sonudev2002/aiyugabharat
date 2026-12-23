@@ -54,7 +54,13 @@
 <input hidden type="file" id="camera" capture="environment" accept="image/*"><button id="capture" type="button">Use camera</button>
 <div class="row"><label class="grow">Subject<input type="search" autocomplete="off" id="choice" list="subjects" required placeholder="Search subject or code"></label>
 <datalist id="subjects"></datalist><button type="button" id="newCat" title="Add subject">＋</button></div>
-<div class="row"><label>Code<input id="readCode" readonly></label><label>Serial<input id="num" type="number" min="1" required></label><label class="grow">Date<input type="date" id="date" required></label></div>
+<div class="row"><label>Code<input id="readCode" readonly></label><label id="serialLabel"><span id="serialText">Serial</span><input id="num" type="number" min="1" required></label><label class="grow">Date<input type="date" id="date" required></label></div>
+<section id="numbering" hidden>
+<label>Numbering<select id="numberMode"><option value="sequence">Sequence from starting number</option><option value="manual">Manual number for each image</option></select></label>
+<small id="orderHint"></small>
+<div id="orderList" aria-label="Image order"></div>
+</section>
+<small id="numberError" role="alert" hidden></small>
 <label>Source<select id="source"><option value="">Not specified</option><option value="pyq">PYQ · Previous year question</option><option value="mock">Mock test</option></select></label>
 <div class="sourceFields" id="pyqFields" hidden>
 <label>Exam year<input id="examYear" type="number" min="1900" max="9999" placeholder="2025" inputmode="numeric" required disabled></label>

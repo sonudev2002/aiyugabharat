@@ -134,7 +134,91 @@ $('categoryForm').onsubmit=guard(async e=>{
  if($('editor').open){$('choice').value=name;choose()}
  else notify('Subject saved')
 })
-function badge(){$('badge').textContent=$('readCode').value+$('num').value}
+let manualNumbers=[],previewURLs=[]
+function resetBatch(){
+ for(const url of previewURLs)URL.revokeObjectURL(url)
+ previewURLs=[];manualNumbers=[]
+ $('orderList').replaceChildren()
+ $('numberMode').value='sequence'
+ $('numbering').hidden=true
+ $('serialLabel').hidden=$('num').disabled=false
+ $('serialText').textContent='Serial'
+ $('numberError').hidden=true
+ $('editor').classList.remove('multi')
+}
+function manualMode(){return batch.length>1&&$('numberMode').value==='manual'}
+function numbers(manual=manualMode()){
+ const code=$('readCode').value
+ const used=new Set(rows.filter(r=>r.id!==editing?.id).map(r=>r.id))
+ let n=code?Number($('num').value):1
+ return batch.map((_,i)=>{
+  if(manual)return Number(manualNumbers[i])
+  if(i)while(Number.isSafeInteger(n)&&used.has(code+n))n++
+  return n++
+ })
+}
+function badge(){
+ const code=$('readCode').value,nums=numbers(),manual=manualMode()
+ const used=new Set(rows.filter(r=>r.id!==editing?.id).map(r=>r.id))
+ const seen=new Set()
+ let error=''
+ nums.forEach((n,i)=>{
+  const id=code+n
+  const invalid=!Number.isSafeInteger(n)||n<1
+  const issue=invalid?'Enter a positive whole number.':used.has(id)?id+' is already saved.':seen.has(id)?id+' appears twice.':''
+  seen.add(id)
+  if(code&&issue&&!error)error=issue
+  const node=$('orderList').children[i]
+  if(node){
+   node.querySelector('strong').textContent=manual?code:code&&!invalid?id:'—'
+   node.classList.toggle('conflict',!!(code&&issue))
+  }
+ })
+ $('badge').textContent=nums.length>1?nums.length+' images':code+$('num').value
+ $('numberError').hidden=!error
+ $('numberError').textContent=error
+ return nums
+}
+function renderOrder(){
+ const list=$('orderList'),manual=manualMode()
+ $('serialLabel').hidden=$('num').disabled=manual
+ $('orderHint').textContent=manual?'Enter a unique number for each image. Numbers move with images.':'Use ↑ and ↓ to reorder. The sequence skips occupied numbers after the first.'
+ list.replaceChildren()
+ batch.forEach((file,i)=>{
+  const item=document.createElement('div')
+  item.className='orderItem'
+  item.innerHTML='<img alt="" loading="lazy"><span></span><strong></strong><input type="number" min="1" inputmode="numeric"><button type="button">↑</button><button type="button">↓</button>'
+  item.querySelector('img').src=previewURLs[i]
+  const name=file.name||'Image '+(i+1)
+  item.querySelector('span').textContent=name
+  item.querySelector('span').title=name
+  const input=item.querySelector('input')
+  input.hidden=input.disabled=!manual
+  input.required=manual
+  input.setAttribute('aria-label','Serial for '+name)
+  input.value=manualNumbers[i]??''
+  input.oninput=()=>{manualNumbers[i]=input.value;badge()}
+  item.querySelectorAll('button').forEach((btn,k)=>{
+   const j=i+(k?1:-1)
+   btn.disabled=j<0||j>=batch.length
+   btn.setAttribute('aria-label','Move '+name+(k?' down':' up'))
+   btn.onclick=()=>{
+    for(const a of [batch,manualNumbers,previewURLs])[a[i],a[j]]=[a[j],a[i]]
+    selected=batch[0]
+    renderOrder()
+    list.children[j].scrollIntoView({block:'nearest'})
+   }
+  })
+  list.append(item)
+ })
+ badge()
+}
+$('numberMode').onchange=()=>{
+ if(manualMode()&&!manualNumbers.length){
+  manualNumbers=numbers(false).map(n=>n>0?n:'')
+ }
+ renderOrder()
+}
 function choose(){
  const v=$('choice').value.trim().toLowerCase()
  const code=Object.keys(subjects).find(k=>subjects[k].toLowerCase()===v)||Object.keys(subjects).find(k=>k.toLowerCase()===v)||''
@@ -146,6 +230,7 @@ $('choice').oninput=choose
 $('choice').onfocus=e=>e.target.select()
 $('num').oninput=badge
 async function preview(file){
+ resetBatch()
  const token=++previewToken
  batch=[];selected=null;$('save').disabled=true
  const img=$('preview')
@@ -157,8 +242,17 @@ async function preview(file){
  file=list[0]
  await decode(file)
  if(token!==previewToken)return
- batch=list;selected=file;img.src=URL.createObjectURL(file);img.hidden=false
- $('hint').textContent=list.length>1?'First of '+list.length+' · Change selection':'Replace image';$('save').disabled=false
+ batch=list;selected=file
+ if(list.length>1){
+  img.hidden=true;img.removeAttribute('src')
+  $('editor').classList.add('multi')
+  $('numbering').hidden=false
+  $('serialText').textContent='Start at'
+  previewURLs=batch.map(f=>URL.createObjectURL(f))
+  renderOrder()
+ }else{img.src=URL.createObjectURL(file);img.hidden=false;badge()}
+ $('hint').textContent=list.length>1?list.length+' images · Change selection':'Replace image'
+ $('save').disabled=false
 }
 function edit(row,file){
  editing=row
@@ -175,7 +269,7 @@ function edit(row,file){
  choose();$('editor').showModal();$('choice').focus()
  return preview(file)
 }
-$('editor').onclose=()=>{previewToken++;batch=[];selected=null;URL.revokeObjectURL($('preview').src)}
+$('editor').onclose=()=>{resetBatch();previewToken++;batch=[];selected=null;URL.revokeObjectURL($('preview').src)}
 $('add').onclick=()=>edit()
 $('empty').onclick=()=>{edit();$('picker').click()}
 $('drop').onclick=()=>$('picker').click()
@@ -194,25 +288,25 @@ document.ondragover=e=>e.preventDefault()
 document.ondrop=guard(e=>{e.preventDefault();return receive(e,e.dataTransfer.files.length?e.dataTransfer.files:null)})
 $('entry').onsubmit=guard(async e=>{
  e.preventDefault()
- const code=$('readCode').value,num=+$('num').value,id=code+num,file=selected
+ const code=$('readCode').value,serials=badge(),id=code+serials[0],file=selected
  check(code,'Choose a listed subject or use + to add one.')
  check(file,'Select an image.')
+ if(!$('numberError').hidden)return
+ $('entry').inert=true
  $('save').disabled=true
  try{
   const attempt=previewToken
   const source=readSource(),items=[],group=batch.slice(),date=$('date').value,now=Date.now()
-  let n=num
-  for(const file of group){
-   if(items.length)while(rows.some(r=>r.id===code+n))n++
-   items.push({id:code+n,code,num:n,date,source,updated:now+items.length,file,thumb:await thumbnail(file)})
-   n++
+  for(const [i,file] of group.entries()){
+   const n=serials[i]
+   items.push({id:code+n,code,num:n,date,source,updated:now+group.length-1-i,file,thumb:await thumbnail(file)})
   }
   check($('editor').open&&attempt===previewToken,'Selection changed. Please save again.')
   await commit(items,editing?[editing.id]:[])
   localStorage['last-'+db.name]=code
   $('editor').close();render()
   notify((items.length>1?items.length+' images':id)+' saved on device · '+(!account?'Connect Google Drive':!navigator.onLine?'Waiting for internet':!authorized()?'Reconnect to sync':'Queued for Drive')+(visible.some(x=>x.id===id)?'':' · Hidden by filters'))
- }finally{$('save').disabled=false}
+ }finally{$('entry').inert=false;$('save').disabled=false}
 })
 window.addEventListener("DOMContentLoaded",guard(async()=>{
  theme(localStorage.aybRevisionTheme?localStorage.aybRevisionTheme==='dark':matchMedia('(prefers-color-scheme:dark)').matches)

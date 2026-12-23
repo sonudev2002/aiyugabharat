@@ -107,3 +107,20 @@ dialog .row{align-items:end}
 header .primary{background:#ffdb85;color:#172d45}
 #empty img{width:62px}
 @media(max-width:520px){header h1{line-height:1.15}header .primary{padding-inline:10px}}
+#editor.multi{width:min(550px,96vw)}
+#entry,#numbering,#orderList{min-width:0;grid-template-columns:minmax(0,1fr)}
+#editor.multi #drop{min-height:40px}
+#numbering{display:grid;gap:7px}
+#orderHint{color:var(--muted)}
+#orderList{max-height:clamp(140px,28vh,300px);overflow:auto;border:1px solid var(--line);border-radius:10px}
+.orderItem{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--line)}
+.orderItem:last-child{border:0}
+.orderItem img{width:54px;height:43px;object-fit:contain;background:var(--wash);border-radius:5px}
+.orderItem span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.orderItem strong{color:var(--accent);overflow-wrap:anywhere;max-width:32%}
+.orderItem input{width:68px;padding:5px}
+.orderItem button{padding:3px;width:36px;min-height:36px;font-size:18px;flex:none}
+.orderItem button:disabled{opacity:.35}
+.orderItem.conflict,#numberError{background:#fff0ed;color:#922521}
+#numberError{padding:8px;border-radius:6px}
+@media(max-width:450px){.orderItem{gap:4px;padding:5px}.orderItem img{width:42px}.orderItem input{width:54px}.orderItem button{width:32px}}
