@@ -5,7 +5,7 @@
 <title>Image Gallery · AYB</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
-<script defer src="store.js"></script><script defer src="app.js"></script><script defer src="auth.js"></script>
+<script defer src="ink.js"></script><script defer src="store.js"></script><script defer src="app.js"></script><script defer src="auth.js"></script>
 </head><body>
 <header><img src="icon.svg" width="34" alt=""><h1>AYB Image Gallery</h1>
 <button id="drive">Connect Google Drive</button><button id="sync" title="Sync now" hidden>↻ Sync</button>
@@ -67,10 +67,37 @@
 </div>
 <div class="actions"><button data-close type="button">Cancel</button><button id="save" class="primary">Save</button></div>
 </form></dialog>
-<dialog id="viewer">
-<div class="row"><strong id="caption" class="grow"></strong><button id="edit">Edit</button><button id="copy">Copy</button><button id="download">Download</button><button id="removeOne" hidden>Remove from device</button><button id="delete">Delete</button><button data-close title="Close">✕</button></div>
-<div id="stage"><img id="photo" draggable="false" alt=""></div>
-<div class="row"><button id="prev" title="Previous">‹</button><button id="minus" title="Zoom out">−</button><span id="scale"></span><button id="plus" title="Zoom in">＋</button><button id="fit">Fit</button><button id="actual" title="Actual size">1:1</button><button id="next" title="Next">›</button></div></dialog>
+<dialog id="viewer" data-dock="right">
+<div id="stage"><img id="photo" draggable="false" alt=""><canvas id="ink" aria-hidden="true"></canvas></div>
+<div id="viewBar"><strong id="caption"></strong><small id="inkState" role="status"></small><div id="viewNav"><button id="prev" type="button" title="Previous image" aria-label="Previous image" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="next" type="button" title="Next image" aria-label="Next image" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button id="minus" type="button" title="Zoom out" aria-label="Zoom out" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button id="actual" title="Actual size" aria-label="Actual size"><span id="scale"></span></button><button id="plus" type="button" title="Zoom in" aria-label="Zoom in" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+<button id="fit" type="button" title="Fit image and writing" aria-label="Fit image and writing" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg></button>
+</div><button id="moreImage" type="button" title="Image options" aria-label="Image options" aria-expanded="false" aria-controls="imageMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button>
+<button id="closeImage" type="button" title="Close image" aria-label="Close image" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div><div id="imageMenu" hidden>
+<button id="edit">Edit image details</button><button id="copy">Copy saved image</button>
+<button id="download">Download saved image</button><button id="removeOne" hidden>Remove from device</button>
+<button id="resetInk" disabled>Discard unsaved changes</button><button id="delete">Delete image</button></div>
+<div id="tools" role="group" aria-label="Writing tools">
+<button id="position" type="button" title="Move toolbar to bottom" aria-label="Move toolbar to bottom" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 15h18"/></svg></button>
+<button id="moveTool" type="button" title="Pan and swipe" aria-label="Pan and swipe" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+<button id="penTool" type="button" title="Pen" aria-label="Pen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16L16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4M4 16l4 4"/></svg></button>
+<button id="eraseTool" type="button" title="Eraser" aria-label="Eraser" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20l-6-6L14 3l7 7-10 10H9zm-2-10 7 7m-3 3h10"/></svg></button>
+<button id="brush" type="button" title="Color and thickness" aria-label="Color and thickness" aria-expanded="false" aria-controls="brushPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15h14M5 19h14"/></svg></button>
+<button id="undoInk" type="button" title="Undo" aria-label="Undo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l-6 6 6 6M3 10h11a6 6 0 0 1 6 6v3"/></svg></button>
+<button id="redoInk" type="button" title="Redo" aria-label="Redo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l6 6-6 6m6-6H10a6 6 0 0 0-6 6v3"/></svg></button>
+<button id="clearInk" type="button" title="Clear all handwriting" aria-label="Clear all handwriting" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 5 5-5 4H4zM12 14L21 3M4 3v6M1 6h6M19 15v6m-3-3h6"/></svg></button>
+<button id="saveInk" type="button" title="Save writing" aria-label="Save writing" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-7h10v7"/></svg></button>
+</div>
+<section id="brushPanel" hidden>
+<strong>Pen color</strong>
+<div id="palette"></div>
+<label>Custom color <input type="color" id="inkColor" value="#e53935"></label>
+<label>Thickness <input id="inkSize" type="range" min="1" max="16" value="3"><output id="inkWidth">3</output></label>
+</section>
+</dialog>
 <script defer src="viewer.js"></script>
 <script defer src="drive.js"></script><script defer src="sync.js"></script><script defer src="backup.js"></script>
 <div id="toast" role="status" hidden></div>

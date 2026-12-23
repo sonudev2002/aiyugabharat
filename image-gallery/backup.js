@@ -60,11 +60,11 @@ async function availableOriginal(row){
 }
 async function backup(){
  const version=revision,items=[],parts=[]
- for(const {id,code,num,date,source,updated,uuid,...other} of rows){
+ for(const {id,code,num,date,source,ink,updated,uuid,...other} of rows){
   const file=await availableOriginal({id,...other})
   const path=code+'/'+id+'.'+extension(file.type)
   parts.push([path,file])
-  items.push({id,code,num,date,source,updated,uuid,path,type:file.type})
+  items.push({id,code,num,date,source,ink,updated,uuid,path,type:file.type})
  }
  check(version===revision,'Gallery changed during export. Retry.')
  parts.push(['gallery.json',new Blob([JSON.stringify({format:'AYB2',subjects,items})])])
@@ -81,12 +81,12 @@ async function restore(blob,merge=false){
   cats[code]=name
  }
  validate(cats,data.items)
- for(let {id,uuid,code,num,date,source,updated,type,path} of data.items){
+ for(let {id,uuid,code,num,date,source,ink,updated,type,path} of data.items){
   check(typeof uuid==='string'&&/^[a-f0-9-]{36}$/.test(uuid)&&types.includes(type)&&parts.has(path),'Invalid gallery item.')
   if(known.has(uuid)||(!merge&&used.has(id)))continue
   while(used.has(id))id=code+(++num)
   const file=parts.get(path).slice(0,undefined,type)
-  add.push({id,uuid,code,num,date,source,updated,file,thumb:await thumbnail(file)})
+  add.push({id,uuid,code,num,date,source,ink,updated,file,thumb:await thumbnail(file,ink)})
   known.add(uuid);used.add(id)
  }
  await commit(add,[],cats)

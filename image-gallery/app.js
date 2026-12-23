@@ -160,8 +160,9 @@ async function preview(file){
  batch=list;selected=file;img.src=URL.createObjectURL(file);img.hidden=false
  $('hint').textContent=list.length>1?'First of '+list.length+' · Change selection':'Replace image';$('save').disabled=false
 }
+let editingOriginal=null
 function edit(row,file){
- editing=row
+ editing=row;editingOriginal=row?file:null
  const s=row?.source
  $('source').value=s?.kind||''
  $('examYear').value=s?.year||''
@@ -175,7 +176,7 @@ function edit(row,file){
  choose();$('editor').showModal();$('choice').focus()
  return preview(file)
 }
-$('editor').onclose=()=>{previewToken++;batch=[];selected=null;URL.revokeObjectURL($('preview').src)}
+$('editor').onclose=()=>{editingOriginal=null;previewToken++;batch=[];selected=null;URL.revokeObjectURL($('preview').src)}
 $('add').onclick=()=>edit()
 $('empty').onclick=()=>{edit();$('picker').click()}
 $('drop').onclick=()=>$('picker').click()
@@ -204,7 +205,8 @@ $('entry').onsubmit=guard(async e=>{
   let n=num
   for(const file of group){
    if(items.length)while(rows.some(r=>r.id===code+n))n++
-   items.push({id:code+n,code,num:n,date,source,updated:now+items.length,file,thumb:await thumbnail(file)})
+   const ink=file===editingOriginal?editing?.ink:undefined
+   items.push({id:code+n,code,num:n,date,source,ink,updated:now+items.length,file,thumb:await thumbnail(file,ink)})
    n++
   }
   check($('editor').open&&attempt===previewToken,'Selection changed. Please save again.')
