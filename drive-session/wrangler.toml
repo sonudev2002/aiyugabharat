@@ -1,0 +1,14 @@
+name = "ayb-drive-session"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ayb-drive-sessions"
+# Set this to the ID returned by wrangler d1 create.
+database_id = "REPLACE_WITH_D1_ID"
+
+[triggers]
+crons = ["17 3 * * *"]

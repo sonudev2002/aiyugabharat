@@ -14,7 +14,7 @@ async function parallelRead(list,fn){
 let uploadRequested=false,waitingForClose=false
 let retryTimer,failures=0,lastError='',confirmed=false
 function showStatus(){
- const status=!navigator.onLine?'⚪ Offline':!account?'Local only':busy?'🔵 Syncing · '+progress:!authorized()?'🟡 Reconnect':lastError?'🔴 '+lastError:queue.length||!confirmed?'🟠 Pending':'🟢 Synced'
+ const status=!navigator.onLine?'⚪ Offline':!account?'Local only':busy?'🔵 Syncing · '+progress:!authorized()?(session?'🟠 Restoring Drive':'🟡 Reconnect'):lastError?'🔴 '+lastError:queue.length||!confirmed?'🟠 Pending':'🟢 Synced'
  const last=cloud.last?new Date(cloud.last).toLocaleString():'Never'
  const pending=queue.length?' · '+queue.length+' pending':''
  $('status').textContent=status+pending+(account&&cloud.last?' · Last sync '+new Date(cloud.last).toLocaleTimeString():'')

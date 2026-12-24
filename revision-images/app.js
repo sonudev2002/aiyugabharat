@@ -291,7 +291,7 @@ window.addEventListener("DOMContentLoaded",guard(async()=>{
  theme(localStorage.aybRevisionTheme?localStorage.aybRevisionTheme==='dark':matchMedia('(prefers-color-scheme:dark)').matches)
  $('size').value=localStorage.aybRevisionSize||280
  $('size').oninput()
- await connect();fillSubjects();render();accountUI();if(account&&authorized())schedule(100)
+ await connect();await restoreGrant();fillSubjects();render();accountUI();if(account&&authorized())schedule(100)
 }))
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').catch(()=>notify('Offline setup failed. Reload while online.'))

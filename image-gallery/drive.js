@@ -6,7 +6,7 @@ async function api(path,params={},method='GET',body,contentType){
  if(contentType)headers['Content-Type']=contentType
  const url=driveRoot+(body instanceof Blob?'upload/':'')+'drive/v3/'+path+'?'+new URLSearchParams(params)
  const response=await fetch(url,{method,body,headers,signal:AbortSignal.timeout(120000)})
- if(response.status===401)token=''
+ if(response.status===401&&headers.Authorization==='Bearer '+token)invalidateGrant()
  if(!response.ok){
   const err=Error('Drive '+response.status+' · '+((await response.json().catch(()=>null))?.error?.message||'Retry sync.'))
   err.status=response.status;throw err
